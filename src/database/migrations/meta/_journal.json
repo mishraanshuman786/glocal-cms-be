@@ -43,6 +43,13 @@
       "when": 1795780463604,
       "tag": "0005_shocking_captain_flint",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795859909680,
+      "tag": "0006_colossal_pixie",
+      "breakpoints": true
     }
   ]
 }

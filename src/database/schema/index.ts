@@ -5,4 +5,5 @@ export * from "./sessions.schema";
 export * from './itineraries.schema';
 export * from "./states.schema";
 export * from "./enquiry-types.schema";
+export * from "./enquiry-categories.schema";
 
