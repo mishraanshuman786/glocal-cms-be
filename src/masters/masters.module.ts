@@ -4,8 +4,9 @@ import { StatesModule } from "./states/states.module";
 import { DistrictsModule } from "./districts/districts.module";
 import { EnquiryTypesModule } from "./enquiry-types/enquiry-types.module";
 import { EnquiryCategoriesModule } from "./enquiry-categories/enquiry-categories.module";
+import { EnquirySourcesModule } from "./enquiry-sources/enquiry-sources.module";
 
 @Module({
-imports:[ItineraryModule, StatesModule, DistrictsModule, EnquiryTypesModule, EnquiryCategoriesModule]
+imports:[ItineraryModule, StatesModule, DistrictsModule, EnquiryTypesModule, EnquiryCategoriesModule, EnquirySourcesModule]
 })
 export class MastersModule{}

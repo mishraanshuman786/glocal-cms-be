@@ -50,6 +50,13 @@
       "when": 1795859909680,
       "tag": "0006_colossal_pixie",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796103652267,
+      "tag": "0007_typical_lethal_legion",
+      "breakpoints": true
     }
   ]
 }
