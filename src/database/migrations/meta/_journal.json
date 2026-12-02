@@ -64,6 +64,20 @@
       "when": 1796111966351,
       "tag": "0008_strange_harry_osborn",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796192875176,
+      "tag": "0009_open_bloodscream",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796203798425,
+      "tag": "0010_steady_meteorite",
+      "breakpoints": true
     }
   ]
 }

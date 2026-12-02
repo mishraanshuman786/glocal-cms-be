@@ -8,4 +8,5 @@ export * from "./enquiry-types.schema";
 export * from "./enquiry-categories.schema";
 export * from "./enquiry-sources.schema";
 export * from "./vehicle-types.schema";
-
+export * from "./meal-plans.schema";
+export * from "./packages.schema";
