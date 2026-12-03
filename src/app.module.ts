@@ -7,6 +7,7 @@ import { AppService } from './app.service';
 import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './auth/auth.module';
 import { MastersModule } from './masters/masters.module';
+import { HotelsVehiclesModule } from './hotels-vehicles/hotels-vehicles.module';
 
 const nodeEnv = process.env.NODE_ENV ?? 'development';
 
@@ -32,7 +33,8 @@ if (!selectedEnvFile) {
     }),
     DatabaseModule,
     AuthModule,
-    MastersModule
+    MastersModule,
+    HotelsVehiclesModule
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -78,6 +78,20 @@
       "when": 1796203798425,
       "tag": "0010_steady_meteorite",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796231793200,
+      "tag": "0011_graceful_alex_power",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796276428642,
+      "tag": "0012_handy_william_stryker",
+      "breakpoints": true
     }
   ]
 }
