@@ -12,3 +12,7 @@ export * from "./meal-plans.schema";
 export * from "./packages.schema";
 export * from "./hotels.schema";
 export * from "./vehicles.schema";
+export * from "./facebook-webhook-events.schema";
+export * from "./lead-integrations.schema";
+export * from "./enquiries.schema";
+export * from "./facebook-oauth-sessions.schema";

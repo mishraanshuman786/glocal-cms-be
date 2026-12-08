@@ -9,7 +9,7 @@ async function bootstrap() {
   const host=process.env.HOST ?? 'localhost';
 
 
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule,{rawBody:true});
 
   app.setGlobalPrefix('api/v1');
 

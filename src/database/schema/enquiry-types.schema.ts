@@ -1,6 +1,6 @@
 import {pgTable, uuid, varchar, boolean, timestamp, uniqueIndex} from "drizzle-orm/pg-core";
 import {sql} from "drizzle-orm";
-import { time } from "console";
+
 
 export const enquiryTypes=pgTable("enquiry_types",{
     id:uuid("id").defaultRandom().primaryKey(),
