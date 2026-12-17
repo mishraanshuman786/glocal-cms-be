@@ -14,7 +14,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { sql } from "drizzle-orm";
-import { states } from "./states.schema";
+import { places } from "./places.schema";
 import { vehicleTypes } from "./vehicle-types.schema";
 
 export const vehicleAcTypeEnum = pgEnum("vehicle_ac_type", [
@@ -67,13 +67,9 @@ export const vehicles = pgTable(
       length: 15,
     }),
 
-    city: varchar("city", {
-      length: 150,
-    }).notNull(),
-
-    stateId: uuid("state_id")
+    placeId: uuid("place_id")
       .notNull()
-      .references(() => states.id, {
+      .references(() => places.id, {
         onDelete: "restrict",
       }),
 
@@ -106,9 +102,8 @@ export const vehicles = pgTable(
       sql`upper(${table.vehicleNumber})`,
     ),
     index("vehicles_vehicle_type_id_idx").on(table.vehicleTypeId),
-    index("vehicles_state_id_idx").on(table.stateId),
+    index("vehicles_place_id_idx").on(table.placeId),
     index("vehicles_is_active_idx").on(table.isActive),
-    index("vehicles_city_idx").on(table.city),
     index("vehicles_operator_name_idx").on(table.operatorName),
   ],
 );

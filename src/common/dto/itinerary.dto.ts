@@ -1,65 +1,90 @@
+
 import {
   ArrayMinSize,
   IsArray,
-  IsEnum,
-  IsInt,
   IsIn,
+  IsInt,
   IsNotEmpty,
   IsOptional,
   IsString,
+  Matches,
+  Max,
   MaxLength,
   Min,
-  Max,
   ValidateNested,
 } from 'class-validator';
 
 import { Type, Transform } from 'class-transformer';
-import { itineraryStatusEnum } from '../../database/schema';
 
-class CreateItineraryActivityDto {
+class ItineraryActivityDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(500)
   title: string;
 
-  @IsInt()
-  @Min(1)
-  order: number;
-}
-
-class CreateItineraryDayDto {
-  @IsInt()
-  @Min(1)
-  dayNumber: number;
-
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  @MaxLength(200)
-  title: string;
+  description?: string;
 
-  @IsArray()
-  @ArrayMinSize(1)
-  @ValidateNested({ each: true })
-  @Type(() => CreateItineraryActivityDto)
-  activities: CreateItineraryActivityDto[];
+  @IsOptional()
+  @IsString()
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/, {
+    message: 'startTime must be in HH:mm or HH:mm:ss format',
+  })
+  startTime?: string;
+
+  @IsOptional()
+  @IsString()
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/, {
+    message: 'endTime must be in HH:mm or HH:mm:ss format',
+  })
+  endTime?: string;
 }
 
 export class CreateItineraryDto {
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
   title: string;
 
+  @IsOptional()
+  @IsString()
+  description?: string;
+
   @IsArray()
   @ArrayMinSize(1)
   @ValidateNested({ each: true })
-  @Type(() => CreateItineraryDayDto)
-  days: CreateItineraryDayDto[];
+  @Type(() => ItineraryActivityDto)
+  activities: ItineraryActivityDto[];
 
-  @IsOptional()
   @IsOptional()
   @IsIn(['ACTIVE', 'INACTIVE'])
   status?: 'ACTIVE' | 'INACTIVE';
+}
+
+export class UpdateItineraryDto {
+  @IsOptional()
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(200)
+  title?: string;
+
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1)
+  @ValidateNested({ each: true })
+  @Type(() => ItineraryActivityDto)
+  activities?: ItineraryActivityDto[];
 }
 
 export class ListItinerariesDto {
@@ -69,8 +94,8 @@ export class ListItinerariesDto {
   search?: string;
 
   @IsOptional()
-@IsIn(['ACTIVE', 'INACTIVE'])
-status?: 'ACTIVE' | 'INACTIVE';
+  @IsIn(['ACTIVE', 'INACTIVE'])
+  status?: 'ACTIVE' | 'INACTIVE';
 
   @IsOptional()
   @Type(() => Number)

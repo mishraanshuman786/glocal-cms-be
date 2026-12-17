@@ -1,3 +1,4 @@
+
 import { Transform, Type } from "class-transformer";
 import {
   IsBoolean,
@@ -25,12 +26,7 @@ export class CreateHotelDto {
 
   @IsUUID()
   @IsNotEmpty()
-  stateId: string;
-
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(150)
-  city: string;
+  placeId: string;
 
   @IsOptional()
   @IsString()
@@ -39,10 +35,10 @@ export class CreateHotelDto {
 
   @IsOptional()
   @Transform(({ value }) => {
-      if (value === true || value === "true") return true;
-      if (value === false || value === "false") return false;
-      return value;
-    })
+    if (value === true || value === "true") return true;
+    if (value === false || value === "false") return false;
+    return value;
+  })
   @IsBoolean()
   isActive?: boolean;
 
@@ -62,9 +58,7 @@ export class CreateHotelDto {
   email?: string;
 
   @IsOptional()
-  @IsUrl({
-    require_protocol: false,
-  })
+  @IsUrl({ require_protocol: false })
   @MaxLength(255)
   website?: string;
 
@@ -72,8 +66,6 @@ export class CreateHotelDto {
   @IsString()
   notes?: string;
 }
-
-
 
 export class UpdateHotelDto {
   @IsOptional()
@@ -87,12 +79,7 @@ export class UpdateHotelDto {
 
   @IsOptional()
   @IsUUID()
-  stateId?: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(150)
-  city?: string;
+  placeId?: string;
 
   @IsOptional()
   @IsString()
@@ -101,10 +88,10 @@ export class UpdateHotelDto {
 
   @IsOptional()
   @Transform(({ value }) => {
-      if (value === true || value === "true") return true;
-      if (value === false || value === "false") return false;
-      return value;
-    })
+    if (value === true || value === "true") return true;
+    if (value === false || value === "false") return false;
+    return value;
+  })
   @IsBoolean()
   isActive?: boolean;
 
@@ -124,9 +111,7 @@ export class UpdateHotelDto {
   email?: string;
 
   @IsOptional()
-  @IsUrl({
-    require_protocol: false,
-  })
+  @IsUrl({ require_protocol: false })
   @MaxLength(255)
   website?: string;
 
@@ -137,18 +122,16 @@ export class UpdateHotelDto {
 
 export class UpdateHotelStatusDto {
   @Transform(({ value }) => {
-      if (value === true || value === "true") return true;
-      if (value === false || value === "false") return false;
-      return value;
-    })
+    if (value === true || value === "true") return true;
+    if (value === false || value === "false") return false;
+    return value;
+  })
   @IsBoolean()
   isActive: boolean;
 }
 
 export class GetHotelsQueryDto {
-  
-
-   @IsOptional()
+  @IsOptional()
   @Transform(({ value }) =>
     typeof value === "string" ? value.trim() : value,
   )
@@ -157,24 +140,23 @@ export class GetHotelsQueryDto {
 
   @IsOptional()
   @Transform(({ value }) => {
-      if (value === true || value === "true") return true;
-      if (value === false || value === "false") return false;
-      return value;
-    })
+    if (value === true || value === "true") return true;
+    if (value === false || value === "false") return false;
+    return value;
+  })
   @IsBoolean()
   isActive?: boolean;
 
- @IsOptional()
-   @Type(() => Number)
-   @IsInt()
-   @Min(1)
-   page: number = 1;
- 
-   @IsOptional()
-   @Type(() => Number)
-   @IsInt()
-   @Min(1)
-   @Max(100)
-   limit: number = 10;
-}
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page: number = 1;
 
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit: number = 10;
+}

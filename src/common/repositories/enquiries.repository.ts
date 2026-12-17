@@ -47,6 +47,7 @@ export class EnquiriesRepository {
     return result ?? null;
   }
 
+
 async findById(id: string) {
   const [result] = await this.database.db
     .select({
@@ -57,20 +58,37 @@ async findById(id: string) {
       mobile: enquiries.mobile,
       alternateMobile: enquiries.alternateMobile,
       email: enquiries.email,
+
       stateId: enquiries.stateId,
+      stateName: states.name,
+
       districtId: enquiries.districtId,
+      districtName: districts.name,
+
       city: enquiries.city,
       pincode: enquiries.pincode,
       address: enquiries.address,
+
       enquiryTypeId: enquiries.enquiryTypeId,
+      enquiryTypeName: enquiryTypes.name,
+      enquiryTypeColor: enquiryTypes.color,
+
       enquiryCategoryId: enquiries.enquiryCategoryId,
+      enquiryCategoryName: enquiryCategories.name,
+      enquiryCategoryColor: enquiryCategories.color,
+
       enquirySourceId: enquiries.enquirySourceId,
+      enquirySourceName: enquirySources.name,
+      enquirySourceColor: enquirySources.color,
+
       sourceProvider: enquiries.sourceProvider,
       integrationId: enquiries.integrationId,
+
       externalLeadId: enquiries.externalLeadId,
       externalFormId: enquiries.externalFormId,
       externalCampaignId: enquiries.externalCampaignId,
       externalAdId: enquiries.externalAdId,
+
       customFields: enquiries.customFields,
       status: enquiries.status,
       capturedAt: enquiries.capturedAt,
@@ -78,11 +96,32 @@ async findById(id: string) {
       updatedAt: enquiries.updatedAt,
     })
     .from(enquiries)
+    .leftJoin(
+      enquirySources,
+      eq(enquiries.enquirySourceId, enquirySources.id),
+    )
+    .leftJoin(
+      enquiryTypes,
+      eq(enquiries.enquiryTypeId, enquiryTypes.id),
+    )
+    .leftJoin(
+      enquiryCategories,
+      eq(enquiries.enquiryCategoryId, enquiryCategories.id),
+    )
+    .leftJoin(
+      states,
+      eq(enquiries.stateId, states.id),
+    )
+    .leftJoin(
+      districts,
+      eq(enquiries.districtId, districts.id),
+    )
     .where(eq(enquiries.id, id))
     .limit(1);
 
   return result ?? null;
 }
+
 
   async findByExternalLeadId(
     integrationId: string,

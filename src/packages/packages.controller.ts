@@ -8,22 +8,26 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
   UseGuards,
 } from "@nestjs/common";
 
-import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
-
+import { JwtAuthGuard } from "../common/guards/jwt-auth.guard";
 import { PackagesService } from "./packages.service";
 
 import {
+  ApplyItineraryTemplateDto,
+  AssignPackageItineraryDaysDto,
+  CopyPackageDto,
   CreatePackageDto,
   GetPackagesDto,
+  ReplacePackageTransfersDto,
   UpdatePackageDto,
   UpdatePackageStatusDto,
-} from "../../common/dto/package.dto";
+} from "../common/dto/package.dto";
 
-@Controller("masters/packages")
+@Controller("packages")
 @UseGuards(JwtAuthGuard)
 export class PackagesController {
   constructor(
@@ -53,6 +57,47 @@ export class PackagesController {
     @Body() payload: UpdatePackageDto,
   ) {
     return this.packagesService.update(id, payload);
+  }
+
+  @Post(":id/apply-itinerary-template")
+  applyItineraryTemplate(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() payload: ApplyItineraryTemplateDto,
+  ) {
+    return this.packagesService.applyItineraryTemplate(
+      id,
+      payload,
+    );
+  }
+
+  @Put(":id/itinerary-days")
+  assignItineraryDays(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() payload: AssignPackageItineraryDaysDto,
+  ) {
+    return this.packagesService.assignItineraryDays(
+      id,
+      payload,
+    );
+  }
+
+  @Put(":id/transfers")
+  replaceTransfers(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() payload: ReplacePackageTransfersDto,
+  ) {
+    return this.packagesService.replaceTransfers(
+      id,
+      payload,
+    );
+  }
+
+  @Post(":id/copy")
+  copy(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() payload: CopyPackageDto,
+  ) {
+    return this.packagesService.copy(id, payload);
   }
 
   @Patch(":id/status")

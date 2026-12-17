@@ -13,7 +13,12 @@ import {
 } from "drizzle-orm";
 
 import { DatabaseService } from "../../database/database.service";
-import { vehicles, vehicleTypes, states } from "../../database/schema";
+import {
+  vehicles,
+  vehicleTypes,
+  places,
+  countries,
+} from "../../database/schema";
 
 import {
   CreateVehicleDto,
@@ -39,14 +44,21 @@ export class VehiclesRepository {
     return !!vehicleType;
   }
 
-  async stateExists(stateId: string): Promise<boolean> {
-    const [state] = await this.db
-      .select({ id: states.id })
-      .from(states)
-      .where(eq(states.id, stateId))
+  async placeExists(placeId: string): Promise<boolean> {
+    const [place] = await this.db
+      .select({ id: places.id })
+      .from(places)
+      .innerJoin(countries, eq(places.countryId, countries.id))
+      .where(
+        and(
+          eq(places.id, placeId),
+          eq(places.isActive, true),
+          eq(countries.isActive, true),
+        ),
+      )
       .limit(1);
 
-    return !!state;
+    return !!place;
   }
 
   async vehicleNumberExists(
@@ -85,8 +97,7 @@ export class VehiclesRepository {
         phone: payload.phone?.trim() || null,
         email: payload.email?.trim() || null,
         gstNumber: payload.gstNumber?.trim().toUpperCase() || null,
-        city: payload.city.trim(),
-        stateId: payload.stateId,
+        placeId: payload.placeId,
         ratePerKm:
           payload.ratePerKm !== undefined
             ? String(payload.ratePerKm)
@@ -121,9 +132,9 @@ export class VehiclesRepository {
           ilike(vehicles.phone, searchTerm),
           ilike(vehicles.email, searchTerm),
           ilike(vehicles.gstNumber, searchTerm),
-          ilike(vehicles.city, searchTerm),
           ilike(vehicleTypes.name, searchTerm),
-          ilike(states.name, searchTerm),
+          ilike(places.name, searchTerm),
+          ilike(countries.name, searchTerm),
         ),
       );
     }
@@ -143,7 +154,8 @@ export class VehiclesRepository {
         vehicleTypes,
         eq(vehicles.vehicleTypeId, vehicleTypes.id),
       )
-      .leftJoin(states, eq(vehicles.stateId, states.id))
+      .leftJoin(places, eq(vehicles.placeId, places.id))
+      .leftJoin(countries, eq(places.countryId, countries.id))
       .where(whereCondition);
 
     const total = Number(totalResult.total);
@@ -163,9 +175,10 @@ export class VehiclesRepository {
         phone: vehicles.phone,
         email: vehicles.email,
         gstNumber: vehicles.gstNumber,
-        city: vehicles.city,
-        stateId: vehicles.stateId,
-        stateName: states.name,
+        placeId: vehicles.placeId,
+        placeName: places.name,
+        countryId: countries.id,
+        countryName: countries.name,
         ratePerKm: vehicles.ratePerKm,
         ratePerDay: vehicles.ratePerDay,
         notes: vehicles.notes,
@@ -177,7 +190,8 @@ export class VehiclesRepository {
         vehicleTypes,
         eq(vehicles.vehicleTypeId, vehicleTypes.id),
       )
-      .leftJoin(states, eq(vehicles.stateId, states.id))
+      .leftJoin(places, eq(vehicles.placeId, places.id))
+      .leftJoin(countries, eq(places.countryId, countries.id))
       .where(whereCondition)
       .orderBy(desc(vehicles.createdAt), asc(vehicles.vehicleNumber))
       .limit(limit)
@@ -210,9 +224,10 @@ export class VehiclesRepository {
         phone: vehicles.phone,
         email: vehicles.email,
         gstNumber: vehicles.gstNumber,
-        city: vehicles.city,
-        stateId: vehicles.stateId,
-        stateName: states.name,
+        placeId: vehicles.placeId,
+        placeName: places.name,
+        countryId: countries.id,
+        countryName: countries.name,
         ratePerKm: vehicles.ratePerKm,
         ratePerDay: vehicles.ratePerDay,
         notes: vehicles.notes,
@@ -224,7 +239,8 @@ export class VehiclesRepository {
         vehicleTypes,
         eq(vehicles.vehicleTypeId, vehicleTypes.id),
       )
-      .leftJoin(states, eq(vehicles.stateId, states.id))
+      .leftJoin(places, eq(vehicles.placeId, places.id))
+      .leftJoin(countries, eq(places.countryId, countries.id))
       .where(eq(vehicles.id, id))
       .limit(1);
 
@@ -281,12 +297,8 @@ export class VehiclesRepository {
         payload.gstNumber.trim().toUpperCase() || null;
     }
 
-    if (payload.city !== undefined) {
-      updateData.city = payload.city.trim();
-    }
-
-    if (payload.stateId !== undefined) {
-      updateData.stateId = payload.stateId;
+    if (payload.placeId !== undefined) {
+      updateData.placeId = payload.placeId;
     }
 
     if (payload.ratePerKm !== undefined) {

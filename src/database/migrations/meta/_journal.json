@@ -120,6 +120,69 @@
       "when": 1796630685625,
       "tag": "0016_condemned_exiles",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797077718378,
+      "tag": "0017_damp_thena",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797307004434,
+      "tag": "0018_true_warlock",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797312728641,
+      "tag": "0019_glossy_charles_xavier",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797382907741,
+      "tag": "0020_clear_tony_stark",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797383289183,
+      "tag": "0021_exotic_blink",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797489280202,
+      "tag": "0022_lonely_speed",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797504444708,
+      "tag": "0023_brown_the_hood",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797504877392,
+      "tag": "0024_bizarre_franklin_richards",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797506363879,
+      "tag": "0025_fix_package_status_enum",
+      "breakpoints": true
     }
   ]
 }

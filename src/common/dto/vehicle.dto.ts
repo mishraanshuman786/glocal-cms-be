@@ -89,14 +89,9 @@ export class CreateVehicleDto {
   })
   gstNumber?: string;
 
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(150)
-  city: string;
-
   @IsUUID()
   @IsNotEmpty()
-  stateId: string;
+  placeId: string;
 
   @IsOptional()
   @Type(() => Number)
@@ -188,13 +183,8 @@ export class UpdateVehicleDto {
   gstNumber?: string;
 
   @IsOptional()
-  @IsString()
-  @MaxLength(150)
-  city?: string;
-
-  @IsOptional()
   @IsUUID()
-  stateId?: string;
+  placeId?: string;
 
   @IsOptional()
   @Type(() => Number)

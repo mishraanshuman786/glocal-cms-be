@@ -1,13 +1,22 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+
+import {
+  BadRequestException,
+  Injectable,
+} from '@nestjs/common';
+
 import { ItineraryRepository } from '../../common/repositories/itinerary.repository';
+
 import {
   CreateItineraryDto,
   ListItinerariesDto,
+  UpdateItineraryDto,
 } from '../../common/dto/itinerary.dto';
 
 @Injectable()
 export class ItineraryService {
-  constructor(private readonly itineraryRepository: ItineraryRepository) {}
+  constructor(
+    private readonly itineraryRepository: ItineraryRepository,
+  ) {}
 
   async findAll(query: ListItinerariesDto) {
     return this.itineraryRepository.findAll({
@@ -25,44 +34,109 @@ export class ItineraryService {
   async create(dto: CreateItineraryDto, userId: string) {
     const title = dto.title.trim();
 
-    const days = dto.days.map((day, dayIndex) => ({
-      dayNumber: dayIndex + 1,
-      title: day.title.trim(),
-      activities: day.activities
-        .map((activity, activityIndex) => ({
-          title: activity.title.trim(),
-          order: activityIndex + 1,
-        }))
-        .filter((activity) => activity.title.length > 0),
-    }));
+    if (!title) {
+      throw new BadRequestException(
+        'Itinerary title is required',
+      );
+    }
+
+    const activities = dto.activities.map((activity) => {
+      const activityTitle = activity.title.trim();
+
+      if (!activityTitle) {
+        throw new BadRequestException(
+          'Activity title is required',
+        );
+      }
+
+      return {
+        title: activityTitle,
+        description: activity.description?.trim() || undefined,
+        startTime: activity.startTime,
+        endTime: activity.endTime,
+      };
+    });
 
     return this.itineraryRepository.create({
       title,
+      description: dto.description?.trim() || undefined,
       status: dto.status,
       createdBy: userId,
-      days,
+      activities,
     });
   }
 
- async updateStatus(
-  id: string,
-  status: 'ACTIVE' | 'INACTIVE',
-  userId: string,
-) {
-  return this.itineraryRepository.updateStatus(id, status, userId);
-}
+  async update(
+    id: string,
+    dto: UpdateItineraryDto,
+    userId: string,
+  ) {
+    if (
+      dto.title !== undefined &&
+      !dto.title.trim()
+    ) {
+      throw new BadRequestException(
+        'Itinerary title cannot be empty',
+      );
+    }
 
- async copy(id: string, title: string, userId: string) {
-  const trimmedTitle = title.trim();
+    const activities = dto.activities?.map((activity) => {
+      const activityTitle = activity.title.trim();
 
-  if (!trimmedTitle) {
-    throw new BadRequestException('Itinerary title is required');
+      if (!activityTitle) {
+        throw new BadRequestException(
+          'Activity title is required',
+        );
+      }
+
+      return {
+        title: activityTitle,
+        description: activity.description?.trim() || undefined,
+        startTime: activity.startTime,
+        endTime: activity.endTime,
+      };
+    });
+
+    return this.itineraryRepository.update(id, {
+      title: dto.title?.trim(),
+      description:
+        dto.description !== undefined
+          ? dto.description.trim()
+          : undefined,
+      updatedBy: userId,
+      activities,
+    });
   }
 
-  return this.itineraryRepository.copy(
-    id,
-    trimmedTitle,
-    userId,
-  );
-}
+  async updateStatus(
+    id: string,
+    status: 'ACTIVE' | 'INACTIVE',
+    userId: string,
+  ) {
+    return this.itineraryRepository.updateStatus(
+      id,
+      status,
+      userId,
+    );
+  }
+
+  async copy(
+    id: string,
+    title: string,
+    userId: string,
+  ) {
+    const trimmedTitle = title.trim();
+
+    if (!trimmedTitle) {
+      throw new BadRequestException(
+        'Itinerary title is required',
+      );
+    }
+
+    return this.itineraryRepository.copy(
+      id,
+      trimmedTitle,
+      userId,
+    );
+  }
 }

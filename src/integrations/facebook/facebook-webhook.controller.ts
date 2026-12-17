@@ -14,10 +14,9 @@ import type { RawBodyRequest } from '@nestjs/common';
 import type { Request } from 'express';
 
 import { FacebookWebhookService } from './facebook-webhook.service';
-import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+
 
 @Controller('integrations/facebook/webhook')
-@UseGuards(JwtAuthGuard)
 export class FacebookWebhookController {
   constructor(
     private readonly facebookWebhookService: FacebookWebhookService,

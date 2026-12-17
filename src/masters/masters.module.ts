@@ -7,8 +7,11 @@ import { EnquiryCategoriesModule } from "./enquiry-categories/enquiry-categories
 import { EnquirySourcesModule } from "./enquiry-sources/enquiry-sources.module";
 import { VehicleTypesModule } from "./vehicle-types/vehicle-types.module";
 import { MealPlansModule } from "./meal-plans/meal-plans.module";
-import { PackagesModule } from "./packages/packages.module";
+
+import { CountriesModule } from "./countries/countries.module";
+import { PlacesModule } from "./places/places.module";
+import { ItineraryTemplatesModule } from "./itinerary-templates/itinerary-templates.module";
 @Module({
-imports:[ItineraryModule, StatesModule, DistrictsModule, EnquiryTypesModule, EnquiryCategoriesModule, EnquirySourcesModule, VehicleTypesModule, MealPlansModule, PackagesModule]
+imports:[ItineraryModule, StatesModule, DistrictsModule, EnquiryTypesModule, EnquiryCategoriesModule, EnquirySourcesModule, VehicleTypesModule, MealPlansModule, CountriesModule, PlacesModule, ItineraryTemplatesModule]
 })
 export class MastersModule{}

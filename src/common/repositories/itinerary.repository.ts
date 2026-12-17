@@ -1,9 +1,20 @@
+
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { and, count, desc, asc, eq, ilike, inArray, sql } from 'drizzle-orm';
+
+import {
+  and,
+  count,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  sql,
+} from 'drizzle-orm';
+
 import { DatabaseService } from '../../database/database.service';
+
 import {
   itineraries,
-  itineraryDays,
   itineraryActivities,
 } from '../../database/schema';
 
@@ -14,23 +25,33 @@ interface ListItinerariesParams {
   limit: number;
 }
 
+interface ItineraryActivityData {
+  title: string;
+  description?: string;
+  startTime?: string;
+  endTime?: string;
+}
+
 interface CreateItineraryData {
   title: string;
+  description?: string;
   status?: 'ACTIVE' | 'INACTIVE';
   createdBy?: string;
-  days: {
-    dayNumber: number;
-    title: string;
-    activities: {
-      title: string;
-      order: number;
-    }[];
-  }[];
+  activities: ItineraryActivityData[];
+}
+
+interface UpdateItineraryData {
+  title?: string;
+  description?: string;
+  updatedBy?: string;
+  activities?: ItineraryActivityData[];
 }
 
 @Injectable()
 export class ItineraryRepository {
-  constructor(private readonly database: DatabaseService) {}
+  constructor(
+    private readonly database: DatabaseService,
+  ) {}
 
   async findAll(params: ListItinerariesParams) {
     const { search, status, page, limit } = params;
@@ -38,40 +59,42 @@ export class ItineraryRepository {
     const conditions = [];
 
     if (search?.trim()) {
-      conditions.push(ilike(itineraries.title, `%${search.trim()}%`));
+      conditions.push(
+        ilike(itineraries.title, `%${search.trim()}%`),
+      );
     }
 
     if (status) {
       conditions.push(eq(itineraries.status, status));
     }
 
-    const where = conditions.length ? and(...conditions) : undefined;
+    const where = conditions.length
+      ? and(...conditions)
+      : undefined;
 
     const offset = (page - 1) * limit;
 
-    // 1. Fetch paginated itineraries with summary counts.
     const [rows, totalResult] = await Promise.all([
       this.database.db
         .select({
           id: itineraries.id,
           title: itineraries.title,
+          description: itineraries.description,
           status: itineraries.status,
           createdAt: itineraries.createdAt,
           updatedAt: itineraries.updatedAt,
 
-          durationsDays: sql<number>`
-          count(distinct ${itineraryDays.id})::int
-        `,
-
           totalActivities: sql<number>`
-          count(distinct ${itineraryActivities.id})::int
-        `,
+            count(${itineraryActivities.id})::int
+          `,
         })
         .from(itineraries)
-        .leftJoin(itineraryDays, eq(itineraries.id, itineraryDays.itineraryId))
         .leftJoin(
           itineraryActivities,
-          eq(itineraryDays.id, itineraryActivities.dayId),
+          eq(
+            itineraries.id,
+            itineraryActivities.itineraryId,
+          ),
         )
         .where(where)
         .groupBy(itineraries.id)
@@ -89,52 +112,58 @@ export class ItineraryRepository {
 
     const total = totalResult[0]?.total ?? 0;
 
-    // 2. Get itinerary IDs from the current page.
     const itineraryIds = rows.map((item) => item.id);
 
-    // 3. Fetch day previews for the current page.
-    const dayRows = itineraryIds.length
+    const activityRows = itineraryIds.length
       ? await this.database.db
           .select({
-            id: itineraryDays.id,
-            itineraryId: itineraryDays.itineraryId,
-            dayNumber: itineraryDays.dayNumber,
-            title: itineraryDays.title,
+            id: itineraryActivities.id,
+            itineraryId: itineraryActivities.itineraryId,
+            title: itineraryActivities.title,
+            activityOrder: itineraryActivities.activityOrder,
           })
-          .from(itineraryDays)
-          .where(inArray(itineraryDays.itineraryId, itineraryIds))
-          .orderBy(asc(itineraryDays.dayNumber))
+          .from(itineraryActivities)
+          .where(
+            inArray(
+              itineraryActivities.itineraryId,
+              itineraryIds,
+            ),
+          )
+          .orderBy(itineraryActivities.activityOrder)
       : [];
 
-    // 4. Group days by itinerary ID.
-    const daysByItinerary = new Map<
+    const activitiesByItinerary = new Map<
       string,
       {
         id: string;
-        dayNumber: number;
         title: string;
+        order: number;
       }[]
     >();
 
-    for (const day of dayRows) {
-      const existingDays = daysByItinerary.get(day.itineraryId) ?? [];
+    for (const activity of activityRows) {
+      const existing =
+        activitiesByItinerary.get(activity.itineraryId) ?? [];
 
-      existingDays.push({
-        id: day.id,
-        dayNumber: day.dayNumber,
-        title: day.title,
+      existing.push({
+        id: activity.id,
+        title: activity.title,
+        order: activity.activityOrder,
       });
 
-      daysByItinerary.set(day.itineraryId, existingDays);
+      activitiesByItinerary.set(
+        activity.itineraryId,
+        existing,
+      );
     }
 
-    // 5. Attach day previews to each itinerary.
     const data = rows.map((item) => ({
       ...item,
-      days: (daysByItinerary.get(item.id) ?? []).slice(0, 2),
+      activities: (
+        activitiesByItinerary.get(item.id) ?? []
+      ).slice(0, 3),
     }));
 
-    // 6. Return paginated response.
     return {
       data,
       pagination: {
@@ -154,40 +183,29 @@ export class ItineraryRepository {
       .limit(1);
 
     if (!itinerary) {
-      throw new NotFoundException('Itinerary Not Found!');
+      throw new NotFoundException('Itinerary not found');
     }
 
-    const days = await this.database.db
+    const activities = await this.database.db
       .select()
-      .from(itineraryDays)
-      .where(eq(itineraryDays.itineraryId, id))
-      .orderBy(itineraryDays.dayNumber);
-
-    const dayIds = days.map((day) => day.id);
-
-    const activities = dayIds.length
-      ? await this.database.db
-          .select()
-          .from(itineraryActivities)
-          .where(inArray(itineraryActivities.dayId, dayIds))
-          .orderBy(itineraryActivities.activityOrder)
-      : [];
+      .from(itineraryActivities)
+      .where(
+        eq(itineraryActivities.itineraryId, id),
+      )
+      .orderBy(itineraryActivities.activityOrder);
 
     return {
       ...itinerary,
-      durationDays: days.length,
       totalActivities: activities.length,
-      days: days.map((day) => ({
-        id: day.id,
-        dayNumber: day.dayNumber,
-        title: day.title,
-        activities: activities
-          .filter((activity) => activity.dayId === day.id)
-          .map((activity) => ({
-            id: activity.id,
-            title: activity.title,
-            order: activity.activityOrder,
-          })),
+      activities: activities.map((activity) => ({
+        id: activity.id,
+        title: activity.title,
+        description: activity.description,
+        startTime: activity.startTime,
+        endTime: activity.endTime,
+        order: activity.activityOrder,
+        createdAt: activity.createdAt,
+        updatedAt: activity.updatedAt,
       })),
     };
   }
@@ -198,34 +216,136 @@ export class ItineraryRepository {
         .insert(itineraries)
         .values({
           title: data.title,
+          description: data.description,
           status: data.status ?? 'ACTIVE',
           createdBy: data.createdBy,
           updatedBy: data.createdBy,
         })
         .returning();
 
-      for (const day of data.days) {
-        const [createdDay] = await tx
-          .insert(itineraryDays)
-          .values({
-            itineraryId: itinerary.id,
-            dayNumber: day.dayNumber,
-            title: day.title,
-          })
-          .returning();
-
-        if (day.activities.length) {
-          await tx.insert(itineraryActivities).values(
-            day.activities.map((activity) => ({
-              dayId: createdDay.id,
+      if (data.activities.length) {
+        await tx
+          .insert(itineraryActivities)
+          .values(
+            data.activities.map((activity, index) => ({
+              itineraryId: itinerary.id,
               title: activity.title,
-              activityOrder: activity.order,
+              description: activity.description,
+              startTime: activity.startTime,
+              endTime: activity.endTime,
+              activityOrder: index + 1,
             })),
           );
+      }
+
+      return this.findByIdWithTransaction(
+        tx,
+        itinerary.id,
+      );
+    });
+  }
+
+  async update(
+    id: string,
+    data: UpdateItineraryData,
+  ) {
+    return this.database.db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select({
+          id: itineraries.id,
+        })
+        .from(itineraries)
+        .where(eq(itineraries.id, id))
+        .limit(1);
+
+      if (!existing) {
+        throw new NotFoundException('Itinerary not found');
+      }
+
+      const updateData: {
+        title?: string;
+        description?: string | null;
+        updatedBy?: string;
+        updatedAt: Date;
+      } = {
+        updatedAt: new Date(),
+        updatedBy: data.updatedBy,
+      };
+
+      if (data.title !== undefined) {
+        updateData.title = data.title;
+      }
+
+      if (data.description !== undefined) {
+        updateData.description = data.description;
+      }
+
+      await tx
+        .update(itineraries)
+        .set(updateData)
+        .where(eq(itineraries.id, id));
+
+      if (data.activities !== undefined) {
+        await tx
+          .delete(itineraryActivities)
+          .where(
+            eq(itineraryActivities.itineraryId, id),
+          );
+
+        if (data.activities.length) {
+          await tx
+            .insert(itineraryActivities)
+            .values(
+              data.activities.map((activity, index) => ({
+                itineraryId: id,
+                title: activity.title,
+                description: activity.description,
+                startTime: activity.startTime,
+                endTime: activity.endTime,
+                activityOrder: index + 1,
+              })),
+            );
         }
       }
-      return itinerary;
+
+      return this.findByIdWithTransaction(tx, id);
     });
+  }
+
+  async findByIdWithTransaction(
+    tx: any,
+    id: string,
+  ) {
+    const [itinerary] = await tx
+      .select()
+      .from(itineraries)
+      .where(eq(itineraries.id, id))
+      .limit(1);
+
+    if (!itinerary) {
+      throw new NotFoundException('Itinerary not found');
+    }
+
+    const activities = await tx
+      .select()
+      .from(itineraryActivities)
+      .where(
+        eq(itineraryActivities.itineraryId, id),
+      )
+      .orderBy(itineraryActivities.activityOrder);
+
+    return {
+      ...itinerary,
+      totalActivities: activities.length,
+      activities: activities.map((activity: any) => ({
+        id: activity.id,
+        title: activity.title,
+        description: activity.description,
+        startTime: activity.startTime,
+        endTime: activity.endTime,
+        order: activity.activityOrder,
+      })),
+    };
   }
 
   async updateStatus(
@@ -244,26 +364,29 @@ export class ItineraryRepository {
       .returning();
 
     if (!updated) {
-      throw new NotFoundException('Itinerary Not Found!');
+      throw new NotFoundException('Itinerary not found');
     }
 
     return updated;
   }
 
-  async copy(id: string, title: string, userId: string) {
+  async copy(
+    id: string,
+    title: string,
+    userId: string,
+  ) {
     const original = await this.findById(id);
 
     return this.create({
-      title: title,
+      title,
+      description: original.description ?? undefined,
       status: 'ACTIVE',
       createdBy: userId,
-      days: original.days.map((day) => ({
-        dayNumber: day.dayNumber,
-        title: day.title,
-        activities: day.activities.map((activity) => ({
-          title: activity.title,
-          order: activity.order,
-        })),
+      activities: original.activities.map((activity) => ({
+        title: activity.title,
+        description: activity.description ?? undefined,
+        startTime: activity.startTime ?? undefined,
+        endTime: activity.endTime ?? undefined,
       })),
     });
   }

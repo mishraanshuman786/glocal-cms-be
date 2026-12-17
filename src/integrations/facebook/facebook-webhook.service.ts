@@ -374,22 +374,23 @@ export class FacebookWebhookService {
     };
 
     const mappedKeys = new Set([
-      'full_name',
-      'first_name',
-      'last_name',
-      'email',
-      'phone_number',
-      'phone',
-      'mobile',
-      'alternate_phone',
-      'company_name',
-      'company',
-      'city',
-      'zip_code',
-      'postal_code',
-      'street_address',
-      'address',
-    ]);
+  'full_name',
+  'first_name',
+  'last_name',
+  'email',
+  'phone_number',
+  'phone',
+  'mobile',
+  'alternate_phone',
+  'alternate_mobile_number',
+  'company_name',
+  'company',
+  'city',
+  'zip_code',
+  'postal_code',
+  'street_address',
+  'address',
+]);
 
     const customFields: Record<string, unknown> = {};
 
@@ -400,18 +401,21 @@ export class FacebookWebhookService {
     }
 
     const fullName = this.getValidFacebookField(get('full_name'));
-    const firstName = this.getValidFacebookField(get('first_name'));
-    const lastName = this.getValidFacebookField(get('last_name'));
+const firstName = this.getValidFacebookField(get('first_name'));
+const lastName = this.getValidFacebookField(get('last_name'));
 
-    const clientName =
-      fullName ??
-      ([firstName, lastName].filter(Boolean).join(' ') || 'Facebook Lead');
+const clientName =
+  fullName ??
+  ([firstName, lastName].filter(Boolean).join(' ') || 'Facebook Lead');
 
+  
     return {
       clientName,
       companyName: get('company_name', 'company'),
       mobile: this.getValidPhone(get('phone_number', 'phone', 'mobile')),
-      alternateMobile: this.getValidPhone(get('alternate_phone')),
+     alternateMobile: this.getValidPhone(
+  get('alternate_mobile_number', 'alternate_phone'),
+),
       email: get('email'),
       city: get('city'),
       pincode: get('zip_code', 'postal_code'),

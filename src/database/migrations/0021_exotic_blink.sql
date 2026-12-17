@@ -1,0 +1,2 @@
+ALTER TABLE "itinerary_activities" ADD CONSTRAINT "itinerary_activities_order_check" CHECK ("itinerary_activities"."activity_order" >= 1);--> statement-breakpoint
+ALTER TABLE "itinerary_template_days" ADD CONSTRAINT "itinerary_template_days_number_check" CHECK ("itinerary_template_days"."day_number" >= 1);

@@ -10,7 +10,8 @@ import { MastersModule } from './masters/masters.module';
 import { HotelsVehiclesModule } from './hotels-vehicles/hotels-vehicles.module';
 import { IntegrationsModule } from './integrations/integrations.module';
 import { EnquiriesModule } from './enquiries/enquiries.module';
-
+import { GoogleAdsIntegrationModule } from './integrations/google-ads/google-ads-integration.module';
+import { PackagesModule } from './packages/packages.module';
 const nodeEnv = process.env.NODE_ENV ?? 'development';
 
 const envFilePath = {
@@ -36,9 +37,11 @@ if (!selectedEnvFile) {
     DatabaseModule,
     AuthModule,
     MastersModule,
+    PackagesModule,
     HotelsVehiclesModule,
     IntegrationsModule,
-    EnquiriesModule
+    EnquiriesModule,
+    GoogleAdsIntegrationModule
   ],
   controllers: [AppController],
   providers: [AppService],

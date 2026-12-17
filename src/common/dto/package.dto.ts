@@ -1,15 +1,14 @@
 
 import { Transform, Type } from "class-transformer";
-
 import {
   ArrayMinSize,
   IsArray,
-  IsBoolean,
   IsEnum,
   IsInt,
   IsNumber,
   IsOptional,
   IsString,
+  IsUUID,
   Max,
   MaxLength,
   Min,
@@ -24,18 +23,44 @@ export enum PackagePriceLabel {
   PER_GROUP = "PER_GROUP",
 }
 
-export class PackageRouteDto {
+export enum PackageServiceType {
+  COMPLETE_PACKAGE = "COMPLETE_PACKAGE",
+  LAND_ONLY = "LAND_ONLY",
+}
+
+export enum PackageStatus {
+  ACTIVE = "ACTIVE",
+  INACTIVE = "INACTIVE",
+}
+
+export class PackageDestinationDto {
   @Transform(({ value }) =>
     typeof value === "string" ? value.trim() : value,
   )
   @IsString()
   @MinLength(1)
   @MaxLength(150)
+  destinationName: string;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(364)
+  nights: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  displayOrder?: number;
+}
+
+export class PackageRouteDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(150)
   startPoint: string;
 
-  @Transform(({ value }) =>
-    typeof value === "string" ? value.trim() : value,
-  )
   @IsString()
   @MinLength(1)
   @MaxLength(150)
@@ -63,6 +88,10 @@ export class CreatePackageDto {
   @MaxLength(150)
   title: string;
 
+  @IsOptional()
+  @IsString()
+  description?: string;
+
   @IsEnum(PackagePriceLabel)
   priceLabel: PackagePriceLabel;
 
@@ -71,20 +100,25 @@ export class CreatePackageDto {
   @Min(0.01)
   price: number;
 
+  @IsOptional()
+  @IsEnum(PackageServiceType)
+  serviceType?: PackageServiceType;
+
   @IsArray()
   @ArrayMinSize(1)
   @ValidateNested({ each: true })
-  @Type(() => PackageRouteDto)
-  routeDetails: PackageRouteDto[];
+  @Type(() => PackageDestinationDto)
+  destinations: PackageDestinationDto[];
 
   @IsOptional()
-  @Transform(({ value }) => {
-    if (value === true || value === "true") return true;
-    if (value === false || value === "false") return false;
-    return value;
-  })
-  @IsBoolean()
-  isActive?: boolean;
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => PackageRouteDto)
+  routeDetails?: PackageRouteDto[];
+
+  @IsOptional()
+  @IsEnum(PackageStatus)
+  status?: PackageStatus;
 }
 
 export class UpdatePackageDto {
@@ -98,6 +132,10 @@ export class UpdatePackageDto {
   title?: string;
 
   @IsOptional()
+  @IsString()
+  description?: string;
+
+  @IsOptional()
   @IsEnum(PackagePriceLabel)
   priceLabel?: PackagePriceLabel;
 
@@ -108,30 +146,30 @@ export class UpdatePackageDto {
   price?: number;
 
   @IsOptional()
+  @IsEnum(PackageServiceType)
+  serviceType?: PackageServiceType;
+
+  @IsOptional()
   @IsArray()
   @ArrayMinSize(1)
+  @ValidateNested({ each: true })
+  @Type(() => PackageDestinationDto)
+  destinations?: PackageDestinationDto[];
+
+  @IsOptional()
+  @IsArray()
   @ValidateNested({ each: true })
   @Type(() => PackageRouteDto)
   routeDetails?: PackageRouteDto[];
 
   @IsOptional()
-  @Transform(({ value }) => {
-    if (value === true || value === "true") return true;
-    if (value === false || value === "false") return false;
-    return value;
-  })
-  @IsBoolean()
-  isActive?: boolean;
+  @IsEnum(PackageStatus)
+  status?: PackageStatus;
 }
 
 export class UpdatePackageStatusDto {
-  @Transform(({ value }) => {
-    if (value === true || value === "true") return true;
-    if (value === false || value === "false") return false;
-    return value;
-  })
-  @IsBoolean()
-  isActive: boolean;
+  @IsEnum(PackageStatus)
+  status: PackageStatus;
 }
 
 export class GetPackagesDto {
@@ -143,13 +181,8 @@ export class GetPackagesDto {
   search?: string;
 
   @IsOptional()
-  @Transform(({ value }) => {
-    if (value === true || value === "true") return true;
-    if (value === false || value === "false") return false;
-    return value;
-  })
-  @IsBoolean()
-  isActive?: boolean;
+  @IsEnum(PackageStatus)
+  status?: PackageStatus;
 
   @IsOptional()
   @Type(() => Number)
@@ -163,4 +196,80 @@ export class GetPackagesDto {
   @Min(1)
   @Max(100)
   limit: number = 10;
+}
+
+export class ApplyItineraryTemplateDto {
+  @IsUUID()
+  templateId: string;
+}
+
+export class PackageDayAssignmentDto {
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  dayNumber: number;
+
+  @IsUUID()
+  itineraryId: string;
+}
+
+export class AssignPackageItineraryDaysDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ValidateNested({ each: true })
+  @Type(() => PackageDayAssignmentDto)
+  days: PackageDayAssignmentDto[];
+}
+
+export class PackageTransferDto {
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  dayNumber: number;
+
+  @IsUUID()
+  vehicleTypeId: string;
+
+  @Transform(({ value }) =>
+    typeof value === "string" ? value.trim() : value,
+  )
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  pickupLocation: string;
+
+  @Transform(({ value }) =>
+    typeof value === "string" ? value.trim() : value,
+  )
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  dropLocation: string;
+
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  displayOrder?: number;
+}
+
+export class ReplacePackageTransfersDto {
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => PackageTransferDto)
+  transfers: PackageTransferDto[];
+}
+
+export class CopyPackageDto {
+  @Transform(({ value }) =>
+    typeof value === "string" ? value.trim() : value,
+  )
+  @IsString()
+  @MinLength(1)
+  @MaxLength(150)
+  title: string;
 }

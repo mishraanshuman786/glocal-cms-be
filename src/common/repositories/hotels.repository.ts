@@ -1,3 +1,4 @@
+
 import { Injectable } from "@nestjs/common";
 import {
   and,
@@ -9,12 +10,18 @@ import {
   or,
 } from "drizzle-orm";
 
-
 import { DatabaseService } from "../../database/database.service";
-import { hotels } from "../../database/schema";
-import { states } from "../../database/schema";
+import {
+  hotels,
+  places,
+  countries,
+} from "../../database/schema";
 
-import { CreateHotelDto, UpdateHotelDto, GetHotelsQueryDto } from "../dto/hotel.dto";
+import {
+  CreateHotelDto,
+  UpdateHotelDto,
+  GetHotelsQueryDto,
+} from "../dto/hotel.dto";
 
 @Injectable()
 export class HotelsRepository {
@@ -24,14 +31,21 @@ export class HotelsRepository {
     return this.database.db;
   }
 
-  async stateExists(stateId: string): Promise<boolean> {
-    const [state] = await this.db
-      .select({ id: states.id })
-      .from(states)
-      .where(eq(states.id, stateId))
+  async placeExists(placeId: string): Promise<boolean> {
+    const [place] = await this.db
+      .select({ id: places.id })
+      .from(places)
+      .innerJoin(countries, eq(places.countryId, countries.id))
+      .where(
+        and(
+          eq(places.id, placeId),
+          eq(places.isActive, true),
+          eq(countries.isActive, true),
+        ),
+      )
       .limit(1);
 
-    return !!state;
+    return !!place;
   }
 
   async create(payload: CreateHotelDto) {
@@ -40,8 +54,7 @@ export class HotelsRepository {
       .values({
         hotelName: payload.hotelName.trim(),
         address: payload.address.trim(),
-        stateId: payload.stateId,
-        city: payload.city.trim(),
+        placeId: payload.placeId,
         pincode: payload.pincode?.trim() || null,
         isActive: payload.isActive ?? true,
         contactPerson: payload.contactPerson?.trim() || null,
@@ -69,11 +82,12 @@ export class HotelsRepository {
         or(
           ilike(hotels.hotelName, searchTerm),
           ilike(hotels.address, searchTerm),
-          ilike(hotels.city, searchTerm),
           ilike(hotels.pincode, searchTerm),
           ilike(hotels.contactPerson, searchTerm),
           ilike(hotels.phone, searchTerm),
           ilike(hotels.email, searchTerm),
+          ilike(places.name, searchTerm),
+          ilike(countries.name, searchTerm),
         ),
       );
     }
@@ -89,6 +103,8 @@ export class HotelsRepository {
     const [totalResult] = await this.db
       .select({ total: count() })
       .from(hotels)
+      .leftJoin(places, eq(hotels.placeId, places.id))
+      .leftJoin(countries, eq(places.countryId, countries.id))
       .where(whereCondition);
 
     const total = Number(totalResult.total);
@@ -98,9 +114,10 @@ export class HotelsRepository {
         id: hotels.id,
         hotelName: hotels.hotelName,
         address: hotels.address,
-        stateId: hotels.stateId,
-        stateName: states.name,
-        city: hotels.city,
+        placeId: hotels.placeId,
+        placeName: places.name,
+        countryId: countries.id,
+        countryName: countries.name,
         pincode: hotels.pincode,
         isActive: hotels.isActive,
         contactPerson: hotels.contactPerson,
@@ -112,7 +129,8 @@ export class HotelsRepository {
         updatedAt: hotels.updatedAt,
       })
       .from(hotels)
-      .leftJoin(states, eq(hotels.stateId, states.id))
+      .leftJoin(places, eq(hotels.placeId, places.id))
+      .leftJoin(countries, eq(places.countryId, countries.id))
       .where(whereCondition)
       .orderBy(desc(hotels.createdAt), asc(hotels.hotelName))
       .limit(limit)
@@ -135,9 +153,10 @@ export class HotelsRepository {
         id: hotels.id,
         hotelName: hotels.hotelName,
         address: hotels.address,
-        stateId: hotels.stateId,
-        stateName: states.name,
-        city: hotels.city,
+        placeId: hotels.placeId,
+        placeName: places.name,
+        countryId: countries.id,
+        countryName: countries.name,
         pincode: hotels.pincode,
         isActive: hotels.isActive,
         contactPerson: hotels.contactPerson,
@@ -149,7 +168,8 @@ export class HotelsRepository {
         updatedAt: hotels.updatedAt,
       })
       .from(hotels)
-      .leftJoin(states, eq(hotels.stateId, states.id))
+      .leftJoin(places, eq(hotels.placeId, places.id))
+      .leftJoin(countries, eq(places.countryId, countries.id))
       .where(eq(hotels.id, id))
       .limit(1);
 
@@ -169,12 +189,8 @@ export class HotelsRepository {
       updateData.address = payload.address.trim();
     }
 
-    if (payload.stateId !== undefined) {
-      updateData.stateId = payload.stateId;
-    }
-
-    if (payload.city !== undefined) {
-      updateData.city = payload.city.trim();
+    if (payload.placeId !== undefined) {
+      updateData.placeId = payload.placeId;
     }
 
     if (payload.pincode !== undefined) {
@@ -186,8 +202,7 @@ export class HotelsRepository {
     }
 
     if (payload.contactPerson !== undefined) {
-      updateData.contactPerson =
-        payload.contactPerson.trim() || null;
+      updateData.contactPerson = payload.contactPerson.trim() || null;
     }
 
     if (payload.phone !== undefined) {

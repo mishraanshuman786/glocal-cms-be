@@ -16,3 +16,6 @@ export * from "./facebook-webhook-events.schema";
 export * from "./lead-integrations.schema";
 export * from "./enquiries.schema";
 export * from "./facebook-oauth-sessions.schema";
+export * from "./google-ads-outh-sessions";
+export * from "./countries.schema";
+export * from "./places.schema";

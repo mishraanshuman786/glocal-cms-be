@@ -3,7 +3,7 @@ import { Module } from "@nestjs/common";
 
 import { PackagesController } from "./packages.controller";
 import { PackagesService } from "./packages.service";
-import { PackagesRepository } from "../../common/repositories/packages.repository";
+import { PackagesRepository } from "../common/repositories/packages.repository";
 
 @Module({
   controllers: [PackagesController],

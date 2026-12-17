@@ -1,3 +1,4 @@
+
 import {
   pgTable,
   uuid,
@@ -9,7 +10,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { sql } from "drizzle-orm";
-import { states } from "./states.schema";
+import { places } from "./places.schema";
 
 export const hotels = pgTable(
   "hotels",
@@ -20,11 +21,9 @@ export const hotels = pgTable(
 
     address: text("address").notNull(),
 
-    stateId: uuid("state_id")
+    placeId: uuid("place_id")
       .notNull()
-      .references(() => states.id, { onDelete: "restrict" }),
-
-    city: varchar("city", { length: 150 }).notNull(),
+      .references(() => places.id, { onDelete: "restrict" }),
 
     pincode: varchar("pincode", { length: 10 }),
 
@@ -53,9 +52,7 @@ export const hotels = pgTable(
       .defaultNow(),
   },
   (table) => [
-    index("hotels_state_id_idx").on(table.stateId),
-
-    index("hotels_city_idx").on(table.city),
+    index("hotels_place_id_idx").on(table.placeId),
 
     index("hotels_is_active_idx").on(table.isActive),
 

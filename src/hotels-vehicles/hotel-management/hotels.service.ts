@@ -1,3 +1,4 @@
+
 import {
   BadRequestException,
   Injectable,
@@ -5,8 +6,13 @@ import {
 } from "@nestjs/common";
 
 import { HotelsRepository } from "../../common/repositories/hotels.repository";
-import { CreateHotelDto, UpdateHotelDto, UpdateHotelStatusDto, GetHotelsQueryDto } from "../../common/dto/hotel.dto";
 
+import {
+  CreateHotelDto,
+  UpdateHotelDto,
+  UpdateHotelStatusDto,
+  GetHotelsQueryDto,
+} from "../../common/dto/hotel.dto";
 
 @Injectable()
 export class HotelsService {
@@ -15,13 +21,13 @@ export class HotelsService {
   ) {}
 
   async create(payload: CreateHotelDto) {
-    const stateExists = await this.hotelsRepository.stateExists(
-      payload.stateId,
+    const placeExists = await this.hotelsRepository.placeExists(
+      payload.placeId,
     );
 
-    if (!stateExists) {
+    if (!placeExists) {
       throw new BadRequestException(
-        "Selected state does not exist",
+        "Selected place does not exist or is inactive",
       );
     }
 
@@ -65,14 +71,14 @@ export class HotelsService {
       throw new NotFoundException("Hotel not found");
     }
 
-    if (payload.stateId !== undefined) {
-      const stateExists = await this.hotelsRepository.stateExists(
-        payload.stateId,
+    if (payload.placeId !== undefined) {
+      const placeExists = await this.hotelsRepository.placeExists(
+        payload.placeId,
       );
 
-      if (!stateExists) {
+      if (!placeExists) {
         throw new BadRequestException(
-          "Selected state does not exist",
+          "Selected place does not exist or is inactive",
         );
       }
     }

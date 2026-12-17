@@ -33,13 +33,13 @@ export class VehiclesService {
       );
     }
 
-    const stateExists = await this.vehiclesRepository.stateExists(
-      payload.stateId,
+    const placeExists = await this.vehiclesRepository.placeExists(
+      payload.placeId,
     );
 
-    if (!stateExists) {
+    if (!placeExists) {
       throw new BadRequestException(
-        "Selected state does not exist",
+        "Selected place does not exist or is inactive",
       );
     }
 
@@ -108,14 +108,15 @@ export class VehiclesService {
       }
     }
 
-    if (payload.stateId !== undefined) {
-      const stateExists = await this.vehiclesRepository.stateExists(
-        payload.stateId,
-      );
+    if (payload.placeId !== undefined) {
+      const placeExists =
+        await this.vehiclesRepository.placeExists(
+          payload.placeId,
+        );
 
-      if (!stateExists) {
+      if (!placeExists) {
         throw new BadRequestException(
-          "Selected state does not exist",
+          "Selected place does not exist or is inactive",
         );
       }
     }
