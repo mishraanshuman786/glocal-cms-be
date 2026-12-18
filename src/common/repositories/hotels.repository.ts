@@ -96,6 +96,10 @@ export class HotelsRepository {
       conditions.push(eq(hotels.isActive, query.isActive));
     }
 
+    if (query.placeId) {
+  conditions.push(eq(hotels.placeId, query.placeId));
+}
+
     const whereCondition = conditions.length
       ? and(...conditions)
       : undefined;

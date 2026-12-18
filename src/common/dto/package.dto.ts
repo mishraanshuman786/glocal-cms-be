@@ -1,8 +1,10 @@
 
 import { Transform, Type } from "class-transformer";
+
 import {
   ArrayMinSize,
   IsArray,
+  IsDateString,
   IsEnum,
   IsInt,
   IsNumber,
@@ -34,19 +36,19 @@ export enum PackageStatus {
 }
 
 export class PackageDestinationDto {
-  @Transform(({ value }) =>
-    typeof value === "string" ? value.trim() : value,
-  )
-  @IsString()
-  @MinLength(1)
-  @MaxLength(150)
-  destinationName: string;
+  @IsUUID()
+  placeId: string;
 
-  @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  @Max(364)
-  nights: number;
+  @IsDateString()
+  checkInDate: string;
+
+  @IsDateString()
+  checkOutDate: string;
+
+  // A hotel is optional for each destination.
+  @IsOptional()
+  @IsUUID()
+  hotelId?: string;
 
   @IsOptional()
   @Type(() => Number)
@@ -55,28 +57,21 @@ export class PackageDestinationDto {
   displayOrder?: number;
 }
 
-export class PackageRouteDto {
-  @IsString()
-  @MinLength(1)
-  @MaxLength(150)
-  startPoint: string;
-
-  @IsString()
-  @MinLength(1)
-  @MaxLength(150)
-  endPoint: string;
+export class PackagePassengerRoomDto {
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  roomNumber: number;
 
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(365)
-  totalDay: number;
+  adults: number;
 
   @Type(() => Number)
   @IsInt()
   @Min(0)
-  @Max(364)
-  totalNight: number;
+  children: number;
 }
 
 export class CreatePackageDto {
@@ -91,6 +86,12 @@ export class CreatePackageDto {
   @IsOptional()
   @IsString()
   description?: string;
+
+  @IsUUID()
+  countryId: string;
+
+  @IsDateString()
+  travelDate: string;
 
   @IsEnum(PackagePriceLabel)
   priceLabel: PackagePriceLabel;
@@ -110,11 +111,11 @@ export class CreatePackageDto {
   @Type(() => PackageDestinationDto)
   destinations: PackageDestinationDto[];
 
-  @IsOptional()
   @IsArray()
+  @ArrayMinSize(1)
   @ValidateNested({ each: true })
-  @Type(() => PackageRouteDto)
-  routeDetails?: PackageRouteDto[];
+  @Type(() => PackagePassengerRoomDto)
+  passengerRooms: PackagePassengerRoomDto[];
 
   @IsOptional()
   @IsEnum(PackageStatus)
@@ -134,6 +135,14 @@ export class UpdatePackageDto {
   @IsOptional()
   @IsString()
   description?: string;
+
+  @IsOptional()
+  @IsUUID()
+  countryId?: string;
+
+  @IsOptional()
+  @IsDateString()
+  travelDate?: string;
 
   @IsOptional()
   @IsEnum(PackagePriceLabel)
@@ -158,9 +167,10 @@ export class UpdatePackageDto {
 
   @IsOptional()
   @IsArray()
+  @ArrayMinSize(1)
   @ValidateNested({ each: true })
-  @Type(() => PackageRouteDto)
-  routeDetails?: PackageRouteDto[];
+  @Type(() => PackagePassengerRoomDto)
+  passengerRooms?: PackagePassengerRoomDto[];
 
   @IsOptional()
   @IsEnum(PackageStatus)

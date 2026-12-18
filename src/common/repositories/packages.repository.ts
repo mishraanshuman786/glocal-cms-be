@@ -1,36 +1,31 @@
+import { BadRequestException, Injectable } from '@nestjs/common';
 
-import {
-  BadRequestException,
-  Injectable,
-} from "@nestjs/common";
+import { and, count, desc, eq, ilike, inArray } from 'drizzle-orm';
 
-import {
-  and,
-  count,
-  desc,
-  eq,
-  ilike,
-} from "drizzle-orm";
-
-import { DatabaseService } from "../../database/database.service";
+import { DatabaseService } from '../../database/database.service';
 
 import {
   packages,
   packageDestinations,
   packageDays,
   packageTransfers,
+  packageHotels,
+  packagePassengerRooms,
+  countries,
+  places,
+  hotels,
   itineraries,
   itineraryActivities,
   itineraryTemplates,
   itineraryTemplateDays,
-} from "../../database/schema";
+} from '../../database/schema';
 
 import type {
   CreatePackageDto,
   GetPackagesDto,
   UpdatePackageDto,
   PackageStatus,
-} from "../dto/package.dto";
+} from '../dto/package.dto';
 
 type ItinerarySnapshot = {
   title: string;
@@ -94,9 +89,229 @@ type ReplaceTransfersResult =
 
 @Injectable()
 export class PackagesRepository {
-  constructor(
-    private readonly database: DatabaseService,
-  ) {}
+  constructor(private readonly database: DatabaseService) {}
+
+  // --------------------------------------------------
+  // HELPERS
+  // --------------------------------------------------
+
+  private calculateNights(checkInDate: string, checkOutDate: string): number {
+    const checkIn = Date.parse(`${checkInDate}T00:00:00Z`);
+    const checkOut = Date.parse(`${checkOutDate}T00:00:00Z`);
+
+    if (
+      Number.isNaN(checkIn) ||
+      Number.isNaN(checkOut) ||
+      checkOut <= checkIn
+    ) {
+      throw new BadRequestException(
+        'Check-out date must be after check-in date.',
+      );
+    }
+
+    return Math.round((checkOut - checkIn) / (1000 * 60 * 60 * 24));
+  }
+
+  private async validateCountryAndDestinations(
+    tx: any,
+    countryId: string,
+    destinations: CreatePackageDto['destinations'],
+  ) {
+    const [country] = await tx
+      .select({
+        id: countries.id,
+        name: countries.name,
+      })
+      .from(countries)
+      .where(and(eq(countries.id, countryId), eq(countries.isActive, true)))
+      .limit(1);
+
+    if (!country) {
+      throw new BadRequestException(
+        'Selected country does not exist or is inactive.',
+      );
+    }
+
+    const placeIds = [
+      ...new Set(destinations.map((destination) => destination.placeId)),
+    ];
+
+    const selectedPlaces = await tx
+      .select({
+        id: places.id,
+        name: places.name,
+        countryId: places.countryId,
+      })
+      .from(places)
+      .where(and(inArray(places.id, placeIds), eq(places.isActive, true)));
+
+    if (selectedPlaces.length !== placeIds.length) {
+      throw new BadRequestException(
+        'One or more selected places do not exist or are inactive.',
+      );
+    }
+
+    const invalidPlace = selectedPlaces.find(
+      (place: { countryId: string }) => place.countryId !== countryId,
+    );
+
+    if (invalidPlace) {
+      throw new BadRequestException(
+        'All destinations must belong to the selected country.',
+      );
+    }
+
+    return {
+      country,
+      selectedPlaces,
+    };
+  }
+
+  private async validateHotels(
+    tx: any,
+    destinations: CreatePackageDto['destinations'],
+  ) {
+    const hotelAssignments = destinations
+      .filter((destination) => destination.hotelId)
+      .map((destination) => ({
+        placeId: destination.placeId,
+        hotelId: destination.hotelId!,
+      }));
+
+    if (hotelAssignments.length === 0) {
+      return;
+    }
+
+    const hotelIds = [...new Set(hotelAssignments.map((item) => item.hotelId))];
+
+    const selectedHotels = await tx
+      .select({
+        id: hotels.id,
+        placeId: hotels.placeId,
+      })
+      .from(hotels)
+      .where(and(inArray(hotels.id, hotelIds), eq(hotels.isActive, true)));
+
+    if (selectedHotels.length !== hotelIds.length) {
+      throw new BadRequestException(
+        'One or more selected hotels do not exist or are inactive.',
+      );
+    }
+
+    for (const assignment of hotelAssignments) {
+      const hotel = selectedHotels.find(
+        (item: { id: string }) => item.id === assignment.hotelId,
+      );
+
+      if (!hotel || hotel.placeId !== assignment.placeId) {
+        throw new BadRequestException(
+          'Selected hotel must belong to its destination place.',
+        );
+      }
+    }
+  }
+
+  private async insertDestinations(
+    tx: any,
+    packageId: string,
+    destinations: CreatePackageDto['destinations'],
+  ) {
+    const destinationRows = destinations.map((destination, index) => {
+      const nights = this.calculateNights(
+        destination.checkInDate,
+        destination.checkOutDate,
+      );
+
+      return {
+        packageId,
+        destinationName: '',
+        placeId: destination.placeId,
+        checkInDate: destination.checkInDate,
+        checkOutDate: destination.checkOutDate,
+        nights,
+        displayOrder: destination.displayOrder ?? index + 1,
+      };
+    });
+
+    const placeIds = [...new Set(destinations.map((item) => item.placeId))];
+
+    const selectedPlaces = await tx
+      .select({
+        id: places.id,
+        name: places.name,
+      })
+      .from(places)
+      .where(inArray(places.id, placeIds));
+
+    const rowsWithNames = destinationRows.map((row, index) => {
+      const place = selectedPlaces.find(
+        (item: { id: string }) => item.id === row.placeId,
+      );
+
+      return {
+        ...row,
+        destinationName: place?.name ?? '',
+      };
+    });
+
+    const insertedDestinations = await tx
+      .insert(packageDestinations)
+      .values(rowsWithNames)
+      .returning();
+
+    const hotelRows = insertedDestinations.flatMap(
+      (destination: { id: string }, index: number) => {
+        const hotelId = destinations[index].hotelId;
+
+        if (!hotelId) {
+          return [];
+        }
+
+        return [
+          {
+            packageId,
+            packageDestinationId: destination.id,
+            hotelId,
+          },
+        ];
+      },
+    );
+
+    if (hotelRows.length > 0) {
+      await tx.insert(packageHotels).values(hotelRows);
+    }
+
+    return {
+      destinations: insertedDestinations,
+      totalNights: destinationRows.reduce(
+        (sum, destination) => sum + destination.nights,
+        0,
+      ),
+    };
+  }
+
+  private async replacePassengerRooms(
+    tx: any,
+    packageId: string,
+    passengerRooms: CreatePackageDto['passengerRooms'],
+  ) {
+    await tx
+      .delete(packagePassengerRooms)
+      .where(eq(packagePassengerRooms.packageId, packageId));
+
+    if (passengerRooms.length === 0) {
+      throw new BadRequestException('At least one passenger room is required.');
+    }
+
+    await tx.insert(packagePassengerRooms).values(
+      passengerRooms.map((room) => ({
+        packageId,
+        roomNumber: room.roomNumber,
+        adults: room.adults,
+        children: room.children,
+      })),
+    );
+  }
 
   // --------------------------------------------------
   // CREATE PACKAGE
@@ -104,37 +319,58 @@ export class PackagesRepository {
 
   async create(payload: CreatePackageDto) {
     return this.database.db.transaction(async (tx) => {
-      const totalNights = payload.destinations.reduce(
-        (sum, destination) => sum + destination.nights,
-        0,
+      await this.validateCountryAndDestinations(
+        tx,
+        payload.countryId,
+        payload.destinations,
       );
+
+      await this.validateHotels(tx, payload.destinations);
+
+      const destinationResult = await this.insertDestinationsPreview(
+        tx,
+        payload.destinations,
+      );
+
+      const totalNights = destinationResult.totalNights;
+      const totalDays = totalNights + 1;
 
       const [created] = await tx
         .insert(packages)
         .values({
           title: payload.title,
           description: payload.description,
+          countryId: payload.countryId,
+          travelDate: payload.travelDate,
           priceLabel: payload.priceLabel,
           price: payload.price,
-          serviceType: payload.serviceType ?? "COMPLETE_PACKAGE",
-          totalDays: totalNights + 1,
+          serviceType: payload.serviceType ?? 'COMPLETE_PACKAGE',
+          totalDays,
           totalNights,
-          routeDetails: payload.routeDetails ?? null,
-          status: payload.status ?? "ACTIVE",
+          status: payload.status ?? 'ACTIVE',
         })
         .returning();
 
-      await tx.insert(packageDestinations).values(
-        payload.destinations.map((destination, index) => ({
-          packageId: created.id,
-          destinationName: destination.destinationName,
-          nights: destination.nights,
-          displayOrder: destination.displayOrder ?? index + 1,
-        })),
-      );
+      await this.insertDestinations(tx, created.id, payload.destinations);
+
+      await this.replacePassengerRooms(tx, created.id, payload.passengerRooms);
 
       return created;
     });
+  }
+
+  private async insertDestinationsPreview(
+    tx: any,
+    destinations: CreatePackageDto['destinations'],
+  ) {
+    const totalNights = destinations.reduce(
+      (sum, destination) =>
+        sum +
+        this.calculateNights(destination.checkInDate, destination.checkOutDate),
+      0,
+    );
+
+    return { totalNights };
   }
 
   // --------------------------------------------------
@@ -142,31 +378,20 @@ export class PackagesRepository {
   // --------------------------------------------------
 
   async findAll(query: GetPackagesDto) {
-    const {
-      search,
-      status,
-      page = 1,
-      limit = 10,
-    } = query;
+    const { search, status, page = 1, limit = 10 } = query;
 
     const conditions = [];
 
     if (search) {
-      conditions.push(
-        ilike(packages.title, `%${search}%`),
-      );
+      conditions.push(ilike(packages.title, `%${search}%`));
     }
 
     if (status) {
-      conditions.push(
-        eq(packages.status, status),
-      );
+      conditions.push(eq(packages.status, status));
     }
 
     const whereCondition =
-      conditions.length > 0
-        ? and(...conditions)
-        : undefined;
+      conditions.length > 0 ? and(...conditions) : undefined;
 
     const offset = (page - 1) * limit;
 
@@ -180,9 +405,7 @@ export class PackagesRepository {
         .offset(offset),
 
       this.database.db
-        .select({
-          total: count(),
-        })
+        .select({ total: count() })
         .from(packages)
         .where(whereCondition),
     ]);
@@ -215,36 +438,68 @@ export class PackagesRepository {
       return null;
     }
 
-    const [
-      destinations,
-      days,
-      transfers,
-    ] = await Promise.all([
-      this.database.db
-        .select()
-        .from(packageDestinations)
-        .where(eq(packageDestinations.packageId, id))
-        .orderBy(packageDestinations.displayOrder),
+    const [destinations, days, transfers, passengerRooms, hotelAssignments] =
+      await Promise.all([
+        this.database.db
+          .select({
+            id: packageDestinations.id,
+            packageId: packageDestinations.packageId,
+            destinationName: packageDestinations.destinationName,
+            placeId: packageDestinations.placeId,
+            checkInDate: packageDestinations.checkInDate,
+            checkOutDate: packageDestinations.checkOutDate,
+            nights: packageDestinations.nights,
+            displayOrder: packageDestinations.displayOrder,
+            placeName: places.name,
+          })
+          .from(packageDestinations)
+          .leftJoin(places, eq(packageDestinations.placeId, places.id))
+          .where(eq(packageDestinations.packageId, id))
+          .orderBy(packageDestinations.displayOrder),
 
-      this.database.db
-        .select()
-        .from(packageDays)
-        .where(eq(packageDays.packageId, id))
-        .orderBy(packageDays.dayNumber),
+        this.database.db
+          .select()
+          .from(packageDays)
+          .where(eq(packageDays.packageId, id))
+          .orderBy(packageDays.dayNumber),
 
-      this.database.db
-        .select()
-        .from(packageTransfers)
-        .where(eq(packageTransfers.packageId, id))
-        .orderBy(
-          packageTransfers.dayNumber,
-          packageTransfers.displayOrder,
-        ),
-    ]);
+        this.database.db
+          .select()
+          .from(packageTransfers)
+          .where(eq(packageTransfers.packageId, id))
+          .orderBy(packageTransfers.dayNumber, packageTransfers.displayOrder),
+
+        this.database.db
+          .select()
+          .from(packagePassengerRooms)
+          .where(eq(packagePassengerRooms.packageId, id))
+          .orderBy(packagePassengerRooms.roomNumber),
+
+        this.database.db
+          .select({
+            id: packageHotels.id,
+            packageId: packageHotels.packageId,
+            packageDestinationId: packageHotels.packageDestinationId,
+            hotelId: packageHotels.hotelId,
+            hotelName: hotels.hotelName,
+          })
+          .from(packageHotels)
+          .innerJoin(hotels, eq(packageHotels.hotelId, hotels.id))
+          .where(eq(packageHotels.packageId, id)),
+      ]);
+
+    const destinationsWithHotels = destinations.map((destination) => ({
+      ...destination,
+      hotel:
+        hotelAssignments.find(
+          (item) => item.packageDestinationId === destination.id,
+        ) ?? null,
+    }));
 
     return {
       ...packageRecord,
-      destinations,
+      destinations: destinationsWithHotels,
+      passengerRooms,
       days,
       transfers,
     };
@@ -254,12 +509,9 @@ export class PackagesRepository {
   // UPDATE PACKAGE
   // --------------------------------------------------
 
-  async update(
-    id: string,
-    payload: UpdatePackageDto,
-  ) {
+  async update(id: string, payload: UpdatePackageDto) {
     return this.database.db.transaction(async (tx) => {
-      const { destinations, ...packagePayload } = payload;
+      const { destinations, passengerRooms, ...packagePayload } = payload;
 
       const [existingPackage] = await tx
         .select()
@@ -271,37 +523,50 @@ export class PackagesRepository {
         return null;
       }
 
-      let updatedPackage = existingPackage;
+      const nextCountryId =
+        packagePayload.countryId ?? existingPackage.countryId;
 
       if (destinations) {
-        const totalNights = destinations.reduce(
-          (sum, destination) => sum + destination.nights,
-          0,
+        if (!nextCountryId) {
+          throw new BadRequestException(
+            'A country must be selected before adding destinations.',
+          );
+        }
+
+        await this.validateCountryAndDestinations(
+          tx,
+          nextCountryId,
+          destinations as CreatePackageDto['destinations'],
+        );
+
+        await this.validateHotels(
+          tx,
+          destinations as CreatePackageDto['destinations'],
+        );
+
+        const { totalNights } = await this.insertDestinationsPreview(
+          tx,
+          destinations as CreatePackageDto['destinations'],
         );
 
         const newTotalDays = totalNights + 1;
 
-        // Do not silently invalidate assigned days or transfers.
         if (newTotalDays !== existingPackage.totalDays) {
           const [existingDay] = await tx
-            .select({
-              id: packageDays.id,
-            })
+            .select({ id: packageDays.id })
             .from(packageDays)
             .where(eq(packageDays.packageId, id))
             .limit(1);
 
           const [existingTransfer] = await tx
-            .select({
-              id: packageTransfers.id,
-            })
+            .select({ id: packageTransfers.id })
             .from(packageTransfers)
             .where(eq(packageTransfers.packageId, id))
             .limit(1);
 
           if (existingDay || existingTransfer) {
             throw new BadRequestException(
-              "Package duration cannot be changed after itineraries or transfers have been assigned. Update those assignments first.",
+              'Package duration cannot be changed after itineraries or transfers have been assigned. Update those assignments first.',
             );
           }
         }
@@ -310,36 +575,57 @@ export class PackagesRepository {
           .delete(packageDestinations)
           .where(eq(packageDestinations.packageId, id));
 
-        if (destinations.length > 0) {
-          await tx.insert(packageDestinations).values(
-            destinations.map((destination, index) => ({
-              packageId: id,
-              destinationName: destination.destinationName,
-              nights: destination.nights,
-              displayOrder:
-                destination.displayOrder ?? index + 1,
-            })),
+        await this.insertDestinations(
+          tx,
+          id,
+          destinations as CreatePackageDto['destinations'],
+        );
+
+        Object.assign(packagePayload, {
+          totalNights,
+          totalDays: newTotalDays,
+        });
+      } else if (packagePayload.countryId) {
+        const [country] = await tx
+          .select({ id: countries.id })
+          .from(countries)
+          .where(
+            and(
+              eq(countries.id, packagePayload.countryId),
+              eq(countries.isActive, true),
+            ),
+          )
+          .limit(1);
+
+        if (!country) {
+          throw new BadRequestException(
+            'Selected country does not exist or is inactive.',
           );
         }
 
-        const [result] = await tx
-          .update(packages)
-          .set({
-            ...packagePayload,
-            totalNights,
-            totalDays: newTotalDays,
-            updatedAt: new Date(),
-          })
-          .where(eq(packages.id, id))
-          .returning();
+        const existingPlaces = await tx
+          .select({ countryId: places.countryId })
+          .from(packageDestinations)
+          .innerJoin(places, eq(packageDestinations.placeId, places.id))
+          .where(eq(packageDestinations.packageId, id));
 
-        updatedPackage = result ?? existingPackage;
+        if (
+          existingPlaces.some(
+            (place) => place.countryId !== packagePayload.countryId,
+          )
+        ) {
+          throw new BadRequestException(
+            "The selected country does not match the package's existing destinations. Update destinations as well.",
+          );
+        }
+      }
 
-        return updatedPackage;
+      if (passengerRooms) {
+        await this.replacePassengerRooms(tx, id, passengerRooms);
       }
 
       if (Object.keys(packagePayload).length > 0) {
-        const [result] = await tx
+        const [updated] = await tx
           .update(packages)
           .set({
             ...packagePayload,
@@ -348,10 +634,10 @@ export class PackagesRepository {
           .where(eq(packages.id, id))
           .returning();
 
-        updatedPackage = result ?? existingPackage;
+        return updated ?? existingPackage;
       }
 
-      return updatedPackage;
+      return existingPackage;
     });
   }
 
@@ -359,10 +645,7 @@ export class PackagesRepository {
   // UPDATE PACKAGE STATUS
   // --------------------------------------------------
 
-  async updateStatus(
-    id: string,
-    status: PackageStatus,
-  ) {
+  async updateStatus(id: string, status: PackageStatus) {
     const [result] = await this.database.db
       .update(packages)
       .set({
@@ -396,19 +679,14 @@ export class PackagesRepository {
   // --------------------------------------------------
 
   async findActiveItinerarySnapshot(
-    tx: Parameters<
-      Parameters<typeof this.database.db.transaction>[0]
-    >[0],
+    tx: Parameters<Parameters<typeof this.database.db.transaction>[0]>[0],
     itineraryId: string,
   ): Promise<ItinerarySnapshot | null> {
     const [itinerary] = await tx
       .select()
       .from(itineraries)
       .where(
-        and(
-          eq(itineraries.id, itineraryId),
-          eq(itineraries.status, "ACTIVE"),
-        ),
+        and(eq(itineraries.id, itineraryId), eq(itineraries.status, 'ACTIVE')),
       )
       .limit(1);
 
@@ -419,9 +697,7 @@ export class PackagesRepository {
     const activities = await tx
       .select()
       .from(itineraryActivities)
-      .where(
-        eq(itineraryActivities.itineraryId, itineraryId),
-      )
+      .where(eq(itineraryActivities.itineraryId, itineraryId))
       .orderBy(itineraryActivities.activityOrder);
 
     return {
@@ -463,7 +739,7 @@ export class PackagesRepository {
         .where(
           and(
             eq(itineraryTemplates.id, templateId),
-            eq(itineraryTemplates.status, "ACTIVE"),
+            eq(itineraryTemplates.status, 'ACTIVE'),
           ),
         )
         .limit(1);
@@ -475,9 +751,7 @@ export class PackagesRepository {
       const templateDays = await tx
         .select()
         .from(itineraryTemplateDays)
-        .where(
-          eq(itineraryTemplateDays.templateId, templateId),
-        )
+        .where(eq(itineraryTemplateDays.templateId, templateId))
         .orderBy(itineraryTemplateDays.dayNumber);
 
       if (templateDays.length === 0) {
@@ -504,11 +778,10 @@ export class PackagesRepository {
       const assignments: PackageDayAssignment[] = [];
 
       for (const templateDay of templateDays) {
-        const snapshot =
-          await this.findActiveItinerarySnapshot(
-            tx,
-            templateDay.itineraryId,
-          );
+        const snapshot = await this.findActiveItinerarySnapshot(
+          tx,
+          templateDay.itineraryId,
+        );
 
         if (!snapshot) {
           return {
@@ -524,13 +797,9 @@ export class PackagesRepository {
         });
       }
 
-      await tx
-        .delete(packageDays)
-        .where(eq(packageDays.packageId, packageId));
+      await tx.delete(packageDays).where(eq(packageDays.packageId, packageId));
 
-      await tx
-        .insert(packageDays)
-        .values(assignments);
+      await tx.insert(packageDays).values(assignments);
 
       return {
         success: true,
@@ -573,9 +842,7 @@ export class PackagesRepository {
       if (
         assignments.length !== packageRecord.totalDays ||
         new Set(receivedDays).size !== receivedDays.length ||
-        !expectedDays.every((day) =>
-          receivedDays.includes(day),
-        )
+        !expectedDays.every((day) => receivedDays.includes(day))
       ) {
         return { invalidDayAssignments: true };
       }
@@ -583,11 +850,10 @@ export class PackagesRepository {
       const packageDaysData: PackageDayAssignment[] = [];
 
       for (const assignment of assignments) {
-        const snapshot =
-          await this.findActiveItinerarySnapshot(
-            tx,
-            assignment.itineraryId,
-          );
+        const snapshot = await this.findActiveItinerarySnapshot(
+          tx,
+          assignment.itineraryId,
+        );
 
         if (!snapshot) {
           return {
@@ -603,13 +869,9 @@ export class PackagesRepository {
         });
       }
 
-      await tx
-        .delete(packageDays)
-        .where(eq(packageDays.packageId, packageId));
+      await tx.delete(packageDays).where(eq(packageDays.packageId, packageId));
 
-      await tx
-        .insert(packageDays)
-        .values(packageDaysData);
+      await tx.insert(packageDays).values(packageDaysData);
 
       return {
         success: true,
@@ -669,8 +931,7 @@ export class PackagesRepository {
             pickupLocation: transfer.pickupLocation,
             dropLocation: transfer.dropLocation,
             description: transfer.description,
-            displayOrder:
-              transfer.displayOrder ?? index + 1,
+            displayOrder: transfer.displayOrder ?? index + 1,
           })),
         );
       }
@@ -686,10 +947,7 @@ export class PackagesRepository {
   // COPY PACKAGE
   // --------------------------------------------------
 
-  async copy(
-    id: string,
-    title: string,
-  ) {
+  async copy(id: string, title: string) {
     return this.database.db.transaction(async (tx) => {
       const [source] = await tx
         .select()
@@ -701,49 +959,96 @@ export class PackagesRepository {
         return null;
       }
 
+      const [destinations, days, transfers, passengerRooms, hotelAssignments] =
+        await Promise.all([
+          tx
+            .select()
+            .from(packageDestinations)
+            .where(eq(packageDestinations.packageId, id))
+            .orderBy(packageDestinations.displayOrder),
+
+          tx.select().from(packageDays).where(eq(packageDays.packageId, id)),
+
+          tx
+            .select()
+            .from(packageTransfers)
+            .where(eq(packageTransfers.packageId, id)),
+
+          tx
+            .select()
+            .from(packagePassengerRooms)
+            .where(eq(packagePassengerRooms.packageId, id)),
+
+          tx
+            .select()
+            .from(packageHotels)
+            .where(eq(packageHotels.packageId, id)),
+        ]);
+
       const [copied] = await tx
         .insert(packages)
         .values({
           title,
           description: source.description,
+          countryId: source.countryId,
+          travelDate: source.travelDate,
           priceLabel: source.priceLabel,
           price: source.price,
           serviceType: source.serviceType,
           totalDays: source.totalDays,
           totalNights: source.totalNights,
-          routeDetails: source.routeDetails,
-          status: "INACTIVE",
+          status: 'INACTIVE',
         })
         .returning();
 
-      const [
-        destinations,
-        days,
-        transfers,
-      ] = await Promise.all([
-        tx
-          .select()
-          .from(packageDestinations)
-          .where(eq(packageDestinations.packageId, id)),
+      const destinationIdMap = new Map<string, string>();
 
-        tx
-          .select()
-          .from(packageDays)
-          .where(eq(packageDays.packageId, id)),
-
-        tx
-          .select()
-          .from(packageTransfers)
-          .where(eq(packageTransfers.packageId, id)),
-      ]);
-
-      if (destinations.length > 0) {
-        await tx.insert(packageDestinations).values(
-          destinations.map((destination) => ({
+      for (const destination of destinations) {
+        const [newDestination] = await tx
+          .insert(packageDestinations)
+          .values({
             packageId: copied.id,
             destinationName: destination.destinationName,
+            placeId: destination.placeId,
+            checkInDate: destination.checkInDate,
+            checkOutDate: destination.checkOutDate,
             nights: destination.nights,
             displayOrder: destination.displayOrder,
+          })
+          .returning({ id: packageDestinations.id });
+
+        destinationIdMap.set(destination.id, newDestination.id);
+      }
+
+      const copiedHotelRows = hotelAssignments.flatMap((hotel) => {
+        const newDestinationId = destinationIdMap.get(
+          hotel.packageDestinationId,
+        );
+
+        if (!newDestinationId) {
+          return [];
+        }
+
+        return [
+          {
+            packageId: copied.id,
+            packageDestinationId: newDestinationId,
+            hotelId: hotel.hotelId,
+          },
+        ];
+      });
+
+      if (copiedHotelRows.length > 0) {
+        await tx.insert(packageHotels).values(copiedHotelRows);
+      }
+
+      if (passengerRooms.length > 0) {
+        await tx.insert(packagePassengerRooms).values(
+          passengerRooms.map((room) => ({
+            packageId: copied.id,
+            roomNumber: room.roomNumber,
+            adults: room.adults,
+            children: room.children,
           })),
         );
       }
