@@ -123,7 +123,7 @@ export class PackagesRepository {
         name: countries.name,
       })
       .from(countries)
-      .where(and(eq(countries.id, countryId), eq(countries.isActive, true)))
+      .where(and(eq(countries.id, countryId), eq(countries.status, 'ACTIVE')))
       .limit(1);
 
     if (!country) {
@@ -143,7 +143,7 @@ export class PackagesRepository {
         countryId: places.countryId,
       })
       .from(places)
-      .where(and(inArray(places.id, placeIds), eq(places.isActive, true)));
+      .where(and(inArray(places.id, placeIds), eq(places.status, 'ACTIVE')));
 
     if (selectedPlaces.length !== placeIds.length) {
       throw new BadRequestException(
@@ -592,7 +592,7 @@ export class PackagesRepository {
           .where(
             and(
               eq(countries.id, packagePayload.countryId),
-              eq(countries.isActive, true),
+              eq(countries.status, 'ACTIVE'),
             ),
           )
           .limit(1);

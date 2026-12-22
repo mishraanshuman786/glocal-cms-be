@@ -1,4 +1,3 @@
-
 import {
   Body,
   Controller,
@@ -10,21 +9,24 @@ import {
   Post,
   Query,
   UseGuards,
-} from "@nestjs/common";
+} from '@nestjs/common';
 
-import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 
-import { PlacesService } from "./places.service";
+import { PlacesService } from './places.service';
 
+import {
+  CreatePlaceDto,
+  CreatePlacesBulkDto,
+  ListPlacesDto,
+  UpdatePlaceDto,
+  UpdatePlaceStatusDto,
+} from '../../common/dto/places.dto';
 
-import { CreatePlaceDto, CreatePlacesBulkDto, ListPlacesDto, UpdatePlaceDto, UpdatePlaceStatusDto } from "../../common/dto/places.dto";
-
-@Controller("masters/places")
+@Controller('masters/places')
 @UseGuards(JwtAuthGuard)
 export class PlacesController {
-  constructor(
-    private readonly placesService: PlacesService,
-  ) {}
+  constructor(private readonly placesService: PlacesService) {}
 
   @Get()
   async findAll(@Query() query: ListPlacesDto) {
@@ -32,29 +34,29 @@ export class PlacesController {
 
     return {
       success: true,
-      message: "Places retrieved successfully.",
+      message: 'Places retrieved successfully.',
       ...result,
     };
   }
 
-  @Get("summary")
+  @Get('summary')
   async getSummary() {
     const summary = await this.placesService.getSummary();
 
     return {
       success: true,
-      message: "Place summary retrieved successfully.",
+      message: 'Place summary retrieved successfully.',
       data: summary,
     };
   }
 
-  @Get(":id")
-  async findOne(@Param("id", ParseUUIDPipe) id: string) {
+  @Get(':id')
+  async findOne(@Param('id', ParseUUIDPipe) id: string) {
     const place = await this.placesService.findOne(id);
 
     return {
       success: true,
-      message: "Place retrieved successfully.",
+      message: 'Place retrieved successfully.',
       data: place,
     };
   }
@@ -65,54 +67,51 @@ export class PlacesController {
 
     return {
       success: true,
-      message: "Place created successfully.",
+      message: 'Place created successfully.',
       data: place,
     };
   }
 
-  @Post("bulk")
+  @Post('bulk')
   async createMany(@Body() dto: CreatePlacesBulkDto) {
     return this.placesService.createMany(dto);
   }
 
-  @Patch(":id")
+  @Patch(':id')
   async update(
-    @Param("id", ParseUUIDPipe) id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdatePlaceDto,
   ) {
     const place = await this.placesService.update(id, dto);
 
     return {
       success: true,
-      message: "Place updated successfully.",
+      message: 'Place updated successfully.',
       data: place,
     };
   }
 
-  @Patch(":id/status")
+  @Patch(':id/status')
   async updateStatus(
-    @Param("id", ParseUUIDPipe) id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdatePlaceStatusDto,
   ) {
-    const place = await this.placesService.updateStatus(
-      id,
-      dto.isActive,
-    );
+    const place = await this.placesService.updateStatus(id, dto);
 
     return {
       success: true,
-      message: "Place status updated successfully.",
+      message: 'Place status updated successfully.',
       data: place,
     };
   }
 
-  @Delete(":id")
-  async delete(@Param("id", ParseUUIDPipe) id: string) {
+  @Delete(':id')
+  async delete(@Param('id', ParseUUIDPipe) id: string) {
     const place = await this.placesService.delete(id);
 
     return {
       success: true,
-      message: "Place deleted successfully.",
+      message: 'Place deleted successfully.',
       data: place,
     };
   }

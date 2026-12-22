@@ -1,15 +1,19 @@
-
 import {
   BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
-} from "@nestjs/common";
+} from '@nestjs/common';
 
-import { PlacesRepository } from "../../common/repositories/places.repository";
-import { CountriesRepository } from "../../common/repositories/countries.repository";
-import { CreatePlaceDto, ListPlacesDto, UpdatePlaceDto, CreatePlacesBulkDto } from "../../common/dto/places.dto";
-
+import { PlacesRepository } from '../../common/repositories/places.repository';
+import { CountriesRepository } from '../../common/repositories/countries.repository';
+import {
+  CreatePlaceDto,
+  ListPlacesDto,
+  UpdatePlaceDto,
+  CreatePlacesBulkDto,
+  UpdatePlaceStatusDto,
+} from '../../common/dto/places.dto';
 
 @Injectable()
 export class PlacesService {
@@ -20,9 +24,9 @@ export class PlacesService {
 
   private isDatabaseError(error: unknown, code: string): boolean {
     return (
-      typeof error === "object" &&
+      typeof error === 'object' &&
       error !== null &&
-      "code" in error &&
+      'code' in error &&
       error.code === code
     );
   }
@@ -31,12 +35,12 @@ export class PlacesService {
     const country = await this.countriesRepository.findById(dto.countryId);
 
     if (!country) {
-      throw new NotFoundException("Country not found.");
+      throw new NotFoundException('Country not found.');
     }
 
-    if (!country.isActive) {
+    if (country.status !== 'ACTIVE') {
       throw new BadRequestException(
-        "Cannot create a place under an inactive country.",
+        'Cannot create a place under an inactive country.',
       );
     }
 
@@ -47,16 +51,16 @@ export class PlacesService {
 
     if (existingPlace) {
       throw new ConflictException(
-        "A place with this name already exists in this country.",
+        'A place with this name already exists in this country.',
       );
     }
 
     try {
       return await this.placesRepository.create(dto);
     } catch (error) {
-      if (this.isDatabaseError(error, "23505")) {
+      if (this.isDatabaseError(error, '23505')) {
         throw new ConflictException(
-          "A place with this name already exists in this country.",
+          'A place with this name already exists in this country.',
         );
       }
 
@@ -68,26 +72,24 @@ export class PlacesService {
     const country = await this.countriesRepository.findById(dto.countryId);
 
     if (!country) {
-      throw new NotFoundException("Country not found.");
+      throw new NotFoundException('Country not found.');
     }
 
-    if (!country.isActive) {
+    if (country.status !== 'ACTIVE') {
       throw new BadRequestException(
-        "Cannot create places under an inactive country.",
+        'Cannot create a place under an inactive country.',
       );
     }
 
-    const normalizedNames = dto.places.map((item) =>
-      item.name.trim(),
-    );
+    const normalizedNames = dto.places.map((item) => item.name.trim());
 
     const uniqueNames = new Set(
-      normalizedNames.map((name:string) => name.toLowerCase()),
+      normalizedNames.map((name: string) => name.toLowerCase()),
     );
 
     if (uniqueNames.size !== normalizedNames.length) {
       throw new BadRequestException(
-        "Duplicate place names are not allowed in the same request.",
+        'Duplicate place names are not allowed in the same request.',
       );
     }
 
@@ -112,13 +114,13 @@ export class PlacesService {
 
       return {
         success: true,
-        message: "Places created successfully.",
+        message: 'Places created successfully.',
         data: places,
       };
     } catch (error) {
-      if (this.isDatabaseError(error, "23505")) {
+      if (this.isDatabaseError(error, '23505')) {
         throw new ConflictException(
-          "One or more places already exist in this country.",
+          'One or more places already exist in this country.',
         );
       }
 
@@ -128,12 +130,10 @@ export class PlacesService {
 
   async findAll(query: ListPlacesDto) {
     if (query.countryId) {
-      const country = await this.countriesRepository.findById(
-        query.countryId,
-      );
+      const country = await this.countriesRepository.findById(query.countryId);
 
       if (!country) {
-        throw new NotFoundException("Country not found.");
+        throw new NotFoundException('Country not found.');
       }
     }
 
@@ -141,7 +141,7 @@ export class PlacesService {
       search: query.search,
       countryId: query.countryId,
       type: query.type,
-      isActive: query.isActive,
+      status: query.status,
       page: query.page,
       limit: query.limit,
     });
@@ -151,7 +151,7 @@ export class PlacesService {
     const place = await this.placesRepository.findById(id);
 
     if (!place) {
-      throw new NotFoundException("Place not found.");
+      throw new NotFoundException('Place not found.');
     }
 
     return place;
@@ -163,11 +163,10 @@ export class PlacesService {
     if (
       dto.name === undefined &&
       dto.countryId === undefined &&
-      dto.type === undefined &&
-      dto.isActive === undefined
+      dto.type === undefined
     ) {
       throw new BadRequestException(
-        "At least one field is required to update the place.",
+        'At least one field is required to update the place.',
       );
     }
 
@@ -175,17 +174,15 @@ export class PlacesService {
     const targetName = dto.name ?? currentPlace.name;
 
     if (dto.countryId !== undefined) {
-      const country = await this.countriesRepository.findById(
-        dto.countryId,
-      );
+      const country = await this.countriesRepository.findById(dto.countryId);
 
       if (!country) {
-        throw new NotFoundException("Country not found.");
+        throw new NotFoundException('Country not found.');
       }
 
-      if (!country.isActive) {
+      if (country.status !== 'ACTIVE') {
         throw new BadRequestException(
-          "Cannot assign a place to an inactive country.",
+          'Cannot create a place under an inactive country.',
         );
       }
     }
@@ -197,7 +194,7 @@ export class PlacesService {
 
     if (existingPlace && existingPlace.id !== id) {
       throw new ConflictException(
-        "A place with this name already exists in this country.",
+        'A place with this name already exists in this country.',
       );
     }
 
@@ -205,14 +202,14 @@ export class PlacesService {
       const updatedPlace = await this.placesRepository.update(id, dto);
 
       if (!updatedPlace) {
-        throw new NotFoundException("Place not found.");
+        throw new NotFoundException('Place not found.');
       }
 
       return updatedPlace;
     } catch (error) {
-      if (this.isDatabaseError(error, "23505")) {
+      if (this.isDatabaseError(error, '23505')) {
         throw new ConflictException(
-          "A place with this name already exists in this country.",
+          'A place with this name already exists in this country.',
         );
       }
 
@@ -220,16 +217,16 @@ export class PlacesService {
     }
   }
 
-  async updateStatus(id: string, isActive: boolean) {
+  async updateStatus(id: string, dto: UpdatePlaceStatusDto) {
     await this.findOne(id);
 
     const updatedPlace = await this.placesRepository.updateStatus(
       id,
-      isActive,
+      dto.status,
     );
 
     if (!updatedPlace) {
-      throw new NotFoundException("Place not found.");
+      throw new NotFoundException('Place not found.');
     }
 
     return updatedPlace;
@@ -242,14 +239,14 @@ export class PlacesService {
       const deletedPlace = await this.placesRepository.delete(id);
 
       if (!deletedPlace) {
-        throw new NotFoundException("Place not found.");
+        throw new NotFoundException('Place not found.');
       }
 
       return deletedPlace;
     } catch (error) {
-      if (this.isDatabaseError(error, "23503")) {
+      if (this.isDatabaseError(error, '23503')) {
         throw new ConflictException(
-          "This place cannot be deleted because it is being used by other records.",
+          'This place cannot be deleted because it is being used by other records.',
         );
       }
 

@@ -1,27 +1,14 @@
+import { Injectable } from '@nestjs/common';
+import { and, asc, count, desc, eq, ilike, or } from 'drizzle-orm';
 
-import { Injectable } from "@nestjs/common";
-import {
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  ilike,
-  or,
-} from "drizzle-orm";
-
-import { DatabaseService } from "../../database/database.service";
-import {
-  hotels,
-  places,
-  countries,
-} from "../../database/schema";
+import { DatabaseService } from '../../database/database.service';
+import { hotels, places, countries } from '../../database/schema';
 
 import {
   CreateHotelDto,
   UpdateHotelDto,
   GetHotelsQueryDto,
-} from "../dto/hotel.dto";
+} from '../dto/hotel.dto';
 
 @Injectable()
 export class HotelsRepository {
@@ -39,8 +26,8 @@ export class HotelsRepository {
       .where(
         and(
           eq(places.id, placeId),
-          eq(places.isActive, true),
-          eq(countries.isActive, true),
+          eq(places.status, 'ACTIVE'),
+          eq(countries.status, 'ACTIVE'),
         ),
       )
       .limit(1);
@@ -97,12 +84,10 @@ export class HotelsRepository {
     }
 
     if (query.placeId) {
-  conditions.push(eq(hotels.placeId, query.placeId));
-}
+      conditions.push(eq(hotels.placeId, query.placeId));
+    }
 
-    const whereCondition = conditions.length
-      ? and(...conditions)
-      : undefined;
+    const whereCondition = conditions.length ? and(...conditions) : undefined;
 
     const [totalResult] = await this.db
       .select({ total: count() })

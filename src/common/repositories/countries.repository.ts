@@ -1,15 +1,14 @@
+import { Injectable } from '@nestjs/common';
+import { and, eq, asc, count, ilike, sql } from 'drizzle-orm';
 
-import { Injectable } from "@nestjs/common";
-import { and, eq, asc, count, ilike, sql } from "drizzle-orm";
-
-import { DatabaseService } from "../../database/database.service";
-import { countries, places } from "../../database/schema";
+import { DatabaseService } from '../../database/database.service';
+import { countries, places } from '../../database/schema';
 
 import type {
   CreateCountryDto,
   ListCountriesDto,
   UpdateCountryDto,
-} from "../dto/countries.dto";
+} from '../dto/countries.dto';
 
 @Injectable()
 export class CountriesRepository {
@@ -71,18 +70,14 @@ export class CountriesRepository {
     const conditions = [];
 
     if (query.search?.trim()) {
-      conditions.push(
-        ilike(countries.name, `%${query.search.trim()}%`),
-      );
+      conditions.push(ilike(countries.name, `%${query.search.trim()}%`));
     }
 
-    if (query.isActive !== undefined && query.isActive !== null) {
-      conditions.push(eq(countries.isActive, query.isActive));
+    if (query.status) {
+      conditions.push(eq(countries.status, query.status));
     }
 
-    const whereCondition = conditions.length
-      ? and(...conditions)
-      : undefined;
+    const whereCondition = conditions.length ? and(...conditions) : undefined;
 
     const data = await this.db
       .select({
@@ -91,7 +86,7 @@ export class CountriesRepository {
         countryCode: countries.countryCode,
         iso3Code: countries.iso3Code,
         phoneCode: countries.phoneCode,
-        isActive: countries.isActive,
+        status: countries.status,
         createdAt: countries.createdAt,
         updatedAt: countries.updatedAt,
         placeCount: sql<number>`count(${places.id})::int`,
@@ -144,11 +139,11 @@ export class CountriesRepository {
     return updatedCountry ?? null;
   }
 
-  async updateStatus(id: string, isActive: boolean) {
+  async updateStatus(id: string, status: 'ACTIVE' | 'INACTIVE') {
     const [updatedCountry] = await this.db
       .update(countries)
       .set({
-        isActive,
+        status,
         updatedAt: new Date(),
       })
       .where(eq(countries.id, id))
@@ -162,8 +157,10 @@ export class CountriesRepository {
       .select({
         totalCountries: count(),
         inactiveCountries: sql<number>`
-          count(*) filter (where ${countries.isActive} = false)::int
-        `,
+        count(*) filter (
+          where ${countries.status} = 'INACTIVE'
+        )::int
+      `,
       })
       .from(countries);
 

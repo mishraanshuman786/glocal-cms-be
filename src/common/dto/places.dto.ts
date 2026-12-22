@@ -3,8 +3,7 @@ import { Transform, Type } from "class-transformer";
 import {
   ArrayMinSize,
   IsArray,
-  IsBoolean,
-  IsEnum,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -13,6 +12,7 @@ import {
   MaxLength,
   Min,
   ValidateNested,
+  IsEnum,
 } from "class-validator";
 
 export const PLACE_TYPES = [
@@ -26,17 +26,20 @@ export const PLACE_TYPES = [
 
 export type PlaceType = (typeof PLACE_TYPES)[number];
 
-const transformBoolean = ({ value }: { value: unknown }) => {
-  if (value === "true") return true;
-  if (value === "false") return false;
-  return value;
-};
+export const PLACE_STATUSES = ["ACTIVE", "INACTIVE"] as const;
+
+export type PlaceStatus = (typeof PLACE_STATUSES)[number];
+
+const uppercase = ({ value }: { value: unknown }) =>
+  typeof value === "string" ? value.trim().toUpperCase() : value;
 
 export class CreatePlaceDto {
   @IsUUID()
   countryId: string;
 
-  @Transform(({ value }) => (typeof value === "string" ? value.trim() : value))
+  @Transform(({ value }) =>
+    typeof value === "string" ? value.trim() : value,
+  )
   @IsString()
   @IsNotEmpty()
   @MaxLength(150)
@@ -45,15 +48,12 @@ export class CreatePlaceDto {
   @IsOptional()
   @IsEnum(PLACE_TYPES)
   type?: PlaceType;
-
-  @IsOptional()
-  @Transform(transformBoolean)
-  @IsBoolean()
-  isActive?: boolean;
 }
 
 export class BulkPlaceItemDto {
-  @Transform(({ value }) => (typeof value === "string" ? value.trim() : value))
+  @Transform(({ value }) =>
+    typeof value === "string" ? value.trim() : value,
+  )
   @IsString()
   @IsNotEmpty()
   @MaxLength(150)
@@ -64,9 +64,9 @@ export class BulkPlaceItemDto {
   type?: PlaceType;
 
   @IsOptional()
-  @Transform(transformBoolean)
-  @IsBoolean()
-  isActive?: boolean;
+  @Transform(uppercase)
+  @IsIn(PLACE_STATUSES)
+  status?: PlaceStatus;
 }
 
 export class CreatePlacesBulkDto {
@@ -86,7 +86,9 @@ export class UpdatePlaceDto {
   countryId?: string;
 
   @IsOptional()
-  @Transform(({ value }) => (typeof value === "string" ? value.trim() : value))
+  @Transform(({ value }) =>
+    typeof value === "string" ? value.trim() : value,
+  )
   @IsString()
   @IsNotEmpty()
   @MaxLength(150)
@@ -95,17 +97,12 @@ export class UpdatePlaceDto {
   @IsOptional()
   @IsEnum(PLACE_TYPES)
   type?: PlaceType;
-
-  @IsOptional()
-  @Transform(transformBoolean)
-  @IsBoolean()
-  isActive?: boolean;
 }
 
 export class UpdatePlaceStatusDto {
-  @Transform(transformBoolean)
-  @IsBoolean()
-  isActive: boolean;
+  @Transform(uppercase)
+  @IsIn(PLACE_STATUSES)
+  status: PlaceStatus;
 }
 
 export class ListPlacesDto {
@@ -123,9 +120,9 @@ export class ListPlacesDto {
   type?: PlaceType;
 
   @IsOptional()
-  @Transform(transformBoolean)
-  @IsBoolean()
-  isActive?: boolean;
+  @Transform(uppercase)
+  @IsIn(PLACE_STATUSES)
+  status?: PlaceStatus;
 
   @IsOptional()
   @Type(() => Number)

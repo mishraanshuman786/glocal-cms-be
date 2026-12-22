@@ -8,8 +8,7 @@ import {
 
 import { CountriesRepository } from "../../common/repositories/countries.repository";
 
-import { CreateCountryDto, ListCountriesDto, UpdateCountryDto } from "../../common/dto/countries.dto";
-
+import { CreateCountryDto, ListCountriesDto, UpdateCountryDto, UpdateCountryStatusDto } from "../../common/dto/countries.dto";
 
 @Injectable()
 export class CountriesService {
@@ -61,13 +60,13 @@ export class CountriesService {
   }
 
   async findAll(query: ListCountriesDto) {
-    return this.countriesRepository.findAll({
-      search: query.search,
-      isActive: query.isActive,
-      page: query.page,
-      limit: query.limit,
-    });
-  }
+  return this.countriesRepository.findAll({
+    search: query.search,
+    status: query.status,
+    page: query.page,
+    limit: query.limit,
+  });
+}
 
   async findOne(id: string) {
     const country = await this.countriesRepository.findById(id);
@@ -135,20 +134,24 @@ export class CountriesService {
     }
   }
 
-  async updateStatus(id: string, isActive: boolean) {
-    await this.findOne(id);
+ async updateStatus(
+  id: string,
+  dto: UpdateCountryStatusDto,
+) {
+  await this.findOne(id);
 
-    const updatedCountry = await this.countriesRepository.updateStatus(
+  const updatedCountry =
+    await this.countriesRepository.updateStatus(
       id,
-      isActive,
+      dto.status,
     );
 
-    if (!updatedCountry) {
-      throw new NotFoundException("Country not found.");
-    }
-
-    return updatedCountry;
+  if (!updatedCountry) {
+    throw new NotFoundException("Country not found.");
   }
+
+  return updatedCountry;
+}
 
   async getSummary() {
     return this.countriesRepository.getSummary();

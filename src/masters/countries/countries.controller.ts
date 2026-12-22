@@ -1,4 +1,3 @@
-
 import {
   Body,
   Controller,
@@ -9,20 +8,23 @@ import {
   Post,
   Query,
   UseGuards,
-} from "@nestjs/common";
+} from '@nestjs/common';
 
-import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 
-import { CountriesService } from "./countries.service";
+import { CountriesService } from './countries.service';
 
-import { CreateCountryDto, ListCountriesDto, UpdateCountryDto, UpdateCountryStatusDto } from "../../common/dto/countries.dto";
+import {
+  CreateCountryDto,
+  ListCountriesDto,
+  UpdateCountryDto,
+  UpdateCountryStatusDto,
+} from '../../common/dto/countries.dto';
 
-@Controller("masters/countries")
+@Controller('masters/countries')
 @UseGuards(JwtAuthGuard)
 export class CountriesController {
-  constructor(
-    private readonly countriesService: CountriesService,
-  ) {}
+  constructor(private readonly countriesService: CountriesService) {}
 
   @Get()
   async findAll(@Query() query: ListCountriesDto) {
@@ -30,29 +32,29 @@ export class CountriesController {
 
     return {
       success: true,
-      message: "Countries retrieved successfully.",
+      message: 'Countries retrieved successfully.',
       ...result,
     };
   }
 
-  @Get("summary")
+  @Get('summary')
   async getSummary() {
     const summary = await this.countriesService.getSummary();
 
     return {
       success: true,
-      message: "Country summary retrieved successfully.",
+      message: 'Country summary retrieved successfully.',
       data: summary,
     };
   }
 
-  @Get(":id")
-  async findOne(@Param("id", ParseUUIDPipe) id: string) {
+  @Get(':id')
+  async findOne(@Param('id', ParseUUIDPipe) id: string) {
     const country = await this.countriesService.findOne(id);
 
     return {
       success: true,
-      message: "Country retrieved successfully.",
+      message: 'Country retrieved successfully.',
       data: country,
     };
   }
@@ -63,38 +65,35 @@ export class CountriesController {
 
     return {
       success: true,
-      message: "Country created successfully.",
+      message: 'Country created successfully.',
       data: country,
     };
   }
 
-  @Patch(":id")
+  @Patch(':id')
   async update(
-    @Param("id", ParseUUIDPipe) id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateCountryDto,
   ) {
     const country = await this.countriesService.update(id, dto);
 
     return {
       success: true,
-      message: "Country updated successfully.",
+      message: 'Country updated successfully.',
       data: country,
     };
   }
 
-  @Patch(":id/status")
+  @Patch(':id/status')
   async updateStatus(
-    @Param("id", ParseUUIDPipe) id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateCountryStatusDto,
   ) {
-    const country = await this.countriesService.updateStatus(
-      id,
-      dto.isActive,
-    );
+    const country = await this.countriesService.updateStatus(id, dto);
 
     return {
       success: true,
-      message: "Country status updated successfully.",
+      message: 'Country status updated successfully.',
       data: country,
     };
   }

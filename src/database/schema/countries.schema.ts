@@ -1,6 +1,7 @@
 
 import {
   pgTable,
+  pgEnum,
   uuid,
   varchar,
   boolean,
@@ -10,6 +11,11 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { sql } from "drizzle-orm";
+
+export const countryStatusEnum = pgEnum("country_status", [
+  "ACTIVE",
+  "INACTIVE",
+]);
 
 export const countries = pgTable(
   "countries",
@@ -24,7 +30,9 @@ export const countries = pgTable(
 
     phoneCode: varchar("phone_code", { length: 10 }),
 
-    isActive: boolean("is_active").notNull().default(true),
+    status: countryStatusEnum("status")
+      .notNull()
+      .default("ACTIVE"),
 
     createdAt: timestamp("created_at", {
       withTimezone: true,
@@ -41,6 +49,6 @@ export const countries = pgTable(
 
     uniqueIndex("countries_code_unique").on(table.countryCode),
 
-    index("countries_is_active_idx").on(table.isActive),
+    index("countries_status_idx").on(table.status),
   ],
 );

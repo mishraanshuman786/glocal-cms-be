@@ -1,7 +1,7 @@
 
 import { Transform, Type } from "class-transformer";
 import {
-  IsBoolean,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -11,17 +11,17 @@ import {
   Min,
 } from "class-validator";
 
-const transformBoolean = ({ value }: { value: unknown }) => {
-  if (value === "true") return true;
-  if (value === "false") return false;
-  return value;
-};
+export const COUNTRY_STATUSES = ["ACTIVE", "INACTIVE"] as const;
+
+export type CountryStatus = (typeof COUNTRY_STATUSES)[number];
 
 const uppercase = ({ value }: { value: unknown }) =>
   typeof value === "string" ? value.trim().toUpperCase() : value;
 
 export class CreateCountryDto {
-  @Transform(({ value }) => (typeof value === "string" ? value.trim() : value))
+  @Transform(({ value }) =>
+    typeof value === "string" ? value.trim() : value,
+  )
   @IsString()
   @IsNotEmpty()
   @MaxLength(150)
@@ -39,7 +39,9 @@ export class CreateCountryDto {
   iso3Code?: string;
 
   @IsOptional()
-  @Transform(({ value }) => (typeof value === "string" ? value.trim() : value))
+  @Transform(({ value }) =>
+    typeof value === "string" ? value.trim() : value,
+  )
   @IsString()
   @MaxLength(10)
   phoneCode?: string;
@@ -47,7 +49,9 @@ export class CreateCountryDto {
 
 export class UpdateCountryDto {
   @IsOptional()
-  @Transform(({ value }) => (typeof value === "string" ? value.trim() : value))
+  @Transform(({ value }) =>
+    typeof value === "string" ? value.trim() : value,
+  )
   @IsString()
   @IsNotEmpty()
   @MaxLength(150)
@@ -66,16 +70,18 @@ export class UpdateCountryDto {
   iso3Code?: string;
 
   @IsOptional()
-  @Transform(({ value }) => (typeof value === "string" ? value.trim() : value))
+  @Transform(({ value }) =>
+    typeof value === "string" ? value.trim() : value,
+  )
   @IsString()
   @MaxLength(10)
   phoneCode?: string;
 }
 
 export class UpdateCountryStatusDto {
-  @Transform(transformBoolean)
-  @IsBoolean()
-  isActive: boolean;
+  @Transform(uppercase)
+  @IsIn(COUNTRY_STATUSES)
+  status: CountryStatus;
 }
 
 export class ListCountriesDto {
@@ -85,9 +91,9 @@ export class ListCountriesDto {
   search?: string;
 
   @IsOptional()
-  @Transform(transformBoolean)
-  @IsBoolean()
-  isActive?: boolean;
+  @Transform(uppercase)
+  @IsIn(COUNTRY_STATUSES)
+  status?: CountryStatus;
 
   @IsOptional()
   @Type(() => Number)

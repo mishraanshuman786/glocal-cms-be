@@ -44,22 +44,22 @@ export class VehiclesRepository {
     return !!vehicleType;
   }
 
-  async placeExists(placeId: string): Promise<boolean> {
-    const [place] = await this.db
-      .select({ id: places.id })
-      .from(places)
-      .innerJoin(countries, eq(places.countryId, countries.id))
-      .where(
-        and(
-          eq(places.id, placeId),
-          eq(places.isActive, true),
-          eq(countries.isActive, true),
-        ),
-      )
-      .limit(1);
+ async placeExists(placeId: string): Promise<boolean> {
+  const [place] = await this.db
+    .select({ id: places.id })
+    .from(places)
+    .innerJoin(countries, eq(places.countryId, countries.id))
+    .where(
+      and(
+        eq(places.id, placeId),
+        eq(places.status, "ACTIVE"),
+        eq(countries.status, "ACTIVE"),
+      ),
+    )
+    .limit(1);
 
-    return !!place;
-  }
+  return !!place;
+}
 
   async vehicleNumberExists(
     vehicleNumber: string,

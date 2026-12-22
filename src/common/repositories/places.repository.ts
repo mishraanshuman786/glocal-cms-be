@@ -27,7 +27,6 @@ export class PlacesRepository {
         countryId: payload.countryId,
         name: payload.name,
         type: payload.type ?? "CITY",
-        isActive: payload.isActive ?? true,
       })
       .returning();
 
@@ -46,7 +45,7 @@ export class PlacesRepository {
             name: item.name.trim(),
             countryId,
             type: item.type ?? "CITY",
-            isActive: item.isActive ?? true,
+            status: item.status ?? "ACTIVE",
           })),
         )
         .returning();
@@ -99,8 +98,8 @@ export class PlacesRepository {
       conditions.push(eq(places.type, query.type));
     }
 
-    if (query.isActive !== undefined) {
-      conditions.push(eq(places.isActive, query.isActive));
+    if (query.status) {
+      conditions.push(eq(places.status, query.status));
     }
 
     const whereCondition = conditions.length
@@ -113,7 +112,7 @@ export class PlacesRepository {
         name: places.name,
         countryId: places.countryId,
         type: places.type,
-        isActive: places.isActive,
+        status: places.status,
         createdAt: places.createdAt,
         updatedAt: places.updatedAt,
         country: {
@@ -160,9 +159,6 @@ export class PlacesRepository {
         ...(payload.type !== undefined && {
           type: payload.type,
         }),
-        ...(payload.isActive !== undefined && {
-          isActive: payload.isActive,
-        }),
         updatedAt: new Date(),
       })
       .where(eq(places.id, id))
@@ -171,11 +167,14 @@ export class PlacesRepository {
     return updatedPlace ?? null;
   }
 
-  async updateStatus(id: string, isActive: boolean) {
+  async updateStatus(
+    id: string,
+    status: "ACTIVE" | "INACTIVE",
+  ) {
     const [updatedPlace] = await this.db
       .update(places)
       .set({
-        isActive,
+        status,
         updatedAt: new Date(),
       })
       .where(eq(places.id, id))
@@ -196,19 +195,21 @@ export class PlacesRepository {
     return deletedRows[0] ?? null;
   }
 
- async getSummary() {
-  const [stats] = await this.db
-    .select({
-      totalPlaces: count(),
-      inactivePlaces: sql<number>`
-        count(*) filter (where ${places.isActive} = false)::int
-      `,
-    })
-    .from(places);
+  async getSummary() {
+    const [stats] = await this.db
+      .select({
+        totalPlaces: count(),
+        inactivePlaces: sql<number>`
+          count(*) filter (
+            where ${places.status} = 'INACTIVE'
+          )::int
+        `,
+      })
+      .from(places);
 
-  return {
-    totalPlaces: Number(stats.totalPlaces),
-    inactivePlaces: Number(stats.inactivePlaces),
-  };
-}
+    return {
+      totalPlaces: Number(stats.totalPlaces),
+      inactivePlaces: Number(stats.inactivePlaces),
+    };
+  }
 }

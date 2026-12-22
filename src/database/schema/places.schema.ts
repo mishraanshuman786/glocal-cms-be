@@ -22,6 +22,11 @@ export const placeTypeEnum = pgEnum("place_type", [
   "OTHER",
 ]);
 
+export const placeStatusEnum = pgEnum("place_status", [
+  "ACTIVE",
+  "INACTIVE",
+]);
+
 export const places = pgTable(
   "places",
   {
@@ -37,7 +42,9 @@ export const places = pgTable(
 
     type: placeTypeEnum("type").notNull().default("CITY"),
 
-    isActive: boolean("is_active").notNull().default(true),
+    status: placeStatusEnum("status")
+  .notNull()
+  .default("ACTIVE"),
 
     createdAt: timestamp("created_at", {
       withTimezone: true,
@@ -57,6 +64,6 @@ export const places = pgTable(
 
     index("places_type_idx").on(table.type),
 
-    index("places_is_active_idx").on(table.isActive),
+    index("places_status_idx").on(table.status),
   ],
 );
