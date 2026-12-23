@@ -15,6 +15,8 @@ import {
 import { check } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { users } from "./users.schema";
+import { countries } from "./countries.schema";
+import { places } from "./places.schema";
 
 export const itineraryStatusEnum = pgEnum("itinerary_status", [
   "ACTIVE",
@@ -33,8 +35,12 @@ export const itineraries = pgTable(
     status: itineraryStatusEnum("status")
       .notNull()
       .default("ACTIVE"),
-
-    createdBy: uuid("created_by").references(() => users.id, {
+    countryId: uuid("country_id")
+  .notNull()
+  .references(() => countries.id, {
+    onDelete: "restrict",
+  }),
+  createdBy: uuid("created_by").references(() => users.id, {
       onDelete: "set null",
     }),
 
@@ -177,5 +183,43 @@ export const itineraryTemplateDays = pgTable(
   "itinerary_template_days_number_check",
   sql`${table.dayNumber} >= 1`,
 ),
+  ],
+);
+
+
+export const itineraryPlaces = pgTable(
+  "itinerary_places",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+
+    itineraryId: uuid("itinerary_id")
+      .notNull()
+      .references(() => itineraries.id, {
+        onDelete: "cascade",
+      }),
+
+    placeId: uuid("place_id")
+      .notNull()
+      .references(() => places.id, {
+        onDelete: "restrict",
+      }),
+
+    createdAt: timestamp("created_at", {
+      withTimezone: true,
+    }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("itinerary_places_itinerary_id_idx").on(
+      table.itineraryId,
+    ),
+
+    index("itinerary_places_place_id_idx").on(
+      table.placeId,
+    ),
+
+    uniqueIndex("itinerary_places_unique_idx").on(
+      table.itineraryId,
+      table.placeId,
+    ),
   ],
 );

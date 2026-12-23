@@ -61,6 +61,8 @@ export class ItineraryService {
       title,
       description: dto.description?.trim() || undefined,
       status: dto.status,
+      countryId: dto.countryId,
+      placeIds: dto.placeIds,
       createdBy: userId,
       activities,
     });
@@ -77,6 +79,20 @@ export class ItineraryService {
     ) {
       throw new BadRequestException(
         'Itinerary title cannot be empty',
+      );
+    }
+
+    const locationProvided =
+      dto.countryId !== undefined ||
+      dto.placeIds !== undefined;
+
+    if (
+      locationProvided &&
+      (dto.countryId === undefined ||
+        dto.placeIds === undefined)
+    ) {
+      throw new BadRequestException(
+        'countryId and placeIds must be provided together',
       );
     }
 
@@ -103,6 +119,8 @@ export class ItineraryService {
         dto.description !== undefined
           ? dto.description.trim()
           : undefined,
+      countryId: dto.countryId,
+      placeIds: dto.placeIds,
       updatedBy: userId,
       activities,
     });
