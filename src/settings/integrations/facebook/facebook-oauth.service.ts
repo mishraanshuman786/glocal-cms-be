@@ -8,10 +8,10 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { createHash, randomBytes } from 'crypto';
 
-import { FacebookOauthSessionsRepository } from '../../common/repositories/facebook-oauth-sessions.repository';
+import { FacebookOauthSessionsRepository } from '../../../common/repositories/facebook-oauth-sessions.repository';
 import { IntegrationEncryptionService } from '../common/integration-encryption.service';
-import { LeadIntegrationsRepository } from '../../common/repositories/lead-integrations.repository';
-import { EnquirySourcesRepository } from '../../common/repositories/enquiry-sources.repository';
+import { LeadIntegrationsRepository } from '../../../common/repositories/lead-integrations.repository';
+import { EnquirySourcesRepository } from '../../../common/repositories/enquiry-sources.repository';
 
 interface FacebookTokenResponse {
   access_token: string;

@@ -9,9 +9,9 @@ import { createHmac, randomBytes, timingSafeEqual } from 'crypto';
 import {
   FacebookWebhookEventsRepository,
   type FacebookWebhookEvent,
-} from '../../common/repositories/facebook-webhook-events.repository';
-import { EnquiriesRepository } from '../../common/repositories/enquiries.repository';
-import { LeadIntegrationsRepository } from '../../common/repositories/lead-integrations.repository';
+} from '../../../common/repositories/facebook-webhook-events.repository';
+import { EnquiriesRepository } from '../../../common/repositories/enquiries.repository';
+import { LeadIntegrationsRepository } from '../../../common/repositories/lead-integrations.repository';
 
 import { FacebookLeadService } from './facebook-lead.service';
 import { IntegrationEncryptionService } from '../common/integration-encryption.service';

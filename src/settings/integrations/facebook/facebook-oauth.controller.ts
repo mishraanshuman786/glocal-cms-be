@@ -13,7 +13,7 @@ import {
 
 import type { Request, Response } from "express";
 
-import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
+import { JwtAuthGuard } from "../../../common/guards/jwt-auth.guard";
 import { FacebookOauthService } from "./facebook-oauth.service";
 
 interface AuthenticatedRequest extends Request {

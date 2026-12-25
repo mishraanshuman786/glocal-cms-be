@@ -12,7 +12,7 @@ import {
 
 import type { Request, Response } from 'express';
 
-import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
 
 import { GoogleAdsApiService } from './google-ads-api.service';
 import { GoogleAdsOauthService } from './google-ads-oauth.service';

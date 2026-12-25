@@ -10,8 +10,8 @@ import {
 } from "@nestjs/common";
 
 import { LeadIntegrationsService } from "./lead-integrations.service";
-import { CreateLeadIntegrationDto, UpdateLeadIntegrationDto } from "../../common/dto/lead-integrations.dto";
-import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
+import { CreateLeadIntegrationDto, UpdateLeadIntegrationDto } from "../../../common/dto/lead-integrations.dto";
+import { JwtAuthGuard } from "../../../common/guards/jwt-auth.guard";
 
 
 @Controller("integrations")

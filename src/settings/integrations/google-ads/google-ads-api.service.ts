@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
-import { GoogleAdsOauthSessionsRepository } from '../../common/repositories/google-ads-oauth-sessions.repository';
+import { GoogleAdsOauthSessionsRepository } from '../../../common/repositories/google-ads-oauth-sessions.repository';
 import { IntegrationEncryptionService } from '../common/integration-encryption.service';
 import {
   GoogleAdsOauthService,

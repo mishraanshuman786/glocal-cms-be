@@ -8,7 +8,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { createHash, randomBytes } from 'crypto';
 
-import { GoogleAdsOauthSessionsRepository } from '../../common/repositories/google-ads-oauth-sessions.repository';
+import { GoogleAdsOauthSessionsRepository } from '../../../common/repositories/google-ads-oauth-sessions.repository';
 import { IntegrationEncryptionService } from '../common/integration-encryption.service';
 
 interface GoogleTokenResponse {

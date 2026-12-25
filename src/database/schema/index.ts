@@ -19,3 +19,4 @@ export * from "./facebook-oauth-sessions.schema";
 export * from "./google-ads-outh-sessions";
 export * from "./countries.schema";
 export * from "./places.schema";
+export * from "./quotation-terms.schema";

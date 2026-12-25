@@ -6,15 +6,15 @@ import {
 } from "@nestjs/common";
 import { eq } from "drizzle-orm";
 
-import { DatabaseService } from "../../database/database.service";
-import { enquirySources } from "../../database/schema";
+import { DatabaseService } from "../../../database/database.service";
+import { enquirySources } from "../../../database/schema";
 
-import { LeadIntegrationsRepository } from "../../common/repositories/lead-integrations.repository";
+import { LeadIntegrationsRepository } from "../../../common/repositories/lead-integrations.repository";
 
 import {
   CreateLeadIntegrationDto,
   UpdateLeadIntegrationDto,
-} from "../../common/dto/lead-integrations.dto";
+} from "../../../common/dto/lead-integrations.dto";
 
 @Injectable()
 export class LeadIntegrationsService {

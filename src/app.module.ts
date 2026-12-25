@@ -8,9 +8,9 @@ import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './auth/auth.module';
 import { MastersModule } from './masters/masters.module';
 import { HotelsVehiclesModule } from './hotels-vehicles/hotels-vehicles.module';
-import { IntegrationsModule } from './integrations/integrations.module';
+import { SettingsModule } from './settings/settings.module';
 import { EnquiriesModule } from './enquiries/enquiries.module';
-import { GoogleAdsIntegrationModule } from './integrations/google-ads/google-ads-integration.module';
+import { GoogleAdsIntegrationModule } from './settings/integrations/google-ads/google-ads-integration.module';
 import { PackagesModule } from './packages/packages.module';
 const nodeEnv = process.env.NODE_ENV ?? 'development';
 
@@ -39,7 +39,7 @@ if (!selectedEnvFile) {
     MastersModule,
     PackagesModule,
     HotelsVehiclesModule,
-    IntegrationsModule,
+    SettingsModule,
     EnquiriesModule,
     GoogleAdsIntegrationModule
   ],
