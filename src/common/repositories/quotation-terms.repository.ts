@@ -1,17 +1,14 @@
+
 import { Injectable } from "@nestjs/common";
 import { and, asc, count, eq, ilike, sql } from "drizzle-orm";
 
 import { DatabaseService } from "../../database/database.service";
 
-import {
-  quotationTermsTemplates,
-  quotationTermsSections,
-} from "../../database/schema";
+import { quotationTermsTemplates } from "../../database/schema";
 
 import type {
   CreateQuotationTermsTemplateDto,
   UpdateQuotationTermsTemplateDto,
-  ReplaceQuotationTermsSectionsDto,
   QuotationTermsStatus,
 } from "../dto/quotation-terms.dto";
 
@@ -29,6 +26,7 @@ export class QuotationTermsRepository {
       .values({
         name: payload.name,
         description: payload.description ?? null,
+        content: payload.content,
       })
       .returning();
 
@@ -86,26 +84,9 @@ export class QuotationTermsRepository {
       : undefined;
 
     const data = await this.db
-      .select({
-        id: quotationTermsTemplates.id,
-        name: quotationTermsTemplates.name,
-        description: quotationTermsTemplates.description,
-        isDefault: quotationTermsTemplates.isDefault,
-        status: quotationTermsTemplates.status,
-        createdAt: quotationTermsTemplates.createdAt,
-        updatedAt: quotationTermsTemplates.updatedAt,
-        sectionCount: sql<number>`count(${quotationTermsSections.id})::int`,
-      })
+      .select()
       .from(quotationTermsTemplates)
-      .leftJoin(
-        quotationTermsSections,
-        eq(
-          quotationTermsSections.templateId,
-          quotationTermsTemplates.id,
-        ),
-      )
       .where(whereCondition)
-      .groupBy(quotationTermsTemplates.id)
       .orderBy(asc(quotationTermsTemplates.name))
       .limit(query.limit)
       .offset(offset);
@@ -129,23 +110,7 @@ export class QuotationTermsRepository {
   }
 
   async findDetails(id: string) {
-    const template = await this.findById(id);
-
-    if (!template) return null;
-
-    const sections = await this.db
-      .select()
-      .from(quotationTermsSections)
-      .where(eq(quotationTermsSections.templateId, id))
-      .orderBy(
-        asc(quotationTermsSections.sortOrder),
-        asc(quotationTermsSections.createdAt),
-      );
-
-    return {
-      ...template,
-      sections,
-    };
+    return this.findById(id);
   }
 
   async update(
@@ -155,9 +120,14 @@ export class QuotationTermsRepository {
     const [updated] = await this.db
       .update(quotationTermsTemplates)
       .set({
-        ...(payload.name !== undefined && { name: payload.name }),
+        ...(payload.name !== undefined && {
+          name: payload.name,
+        }),
         ...(payload.description !== undefined && {
           description: payload.description,
+        }),
+        ...(payload.content !== undefined && {
+          content: payload.content,
         }),
         updatedAt: new Date(),
       })
@@ -165,40 +135,6 @@ export class QuotationTermsRepository {
       .returning();
 
     return updated ?? null;
-  }
-
-  async replaceSections(
-    templateId: string,
-    payload: ReplaceQuotationTermsSectionsDto,
-  ) {
-    return this.db.transaction(async (tx) => {
-      await tx
-        .delete(quotationTermsSections)
-        .where(eq(quotationTermsSections.templateId, templateId));
-
-      if (payload.sections.length) {
-        await tx.insert(quotationTermsSections).values(
-          payload.sections.map((section, index) => ({
-            templateId,
-            title: section.title,
-            content: section.content,
-            sortOrder: section.sortOrder ?? index,
-            isEnabled: section.isEnabled ?? true,
-          })),
-        );
-      }
-
-      await tx
-        .update(quotationTermsTemplates)
-        .set({ updatedAt: new Date() })
-        .where(eq(quotationTermsTemplates.id, templateId));
-
-      return tx
-        .select()
-        .from(quotationTermsSections)
-        .where(eq(quotationTermsSections.templateId, templateId))
-        .orderBy(asc(quotationTermsSections.sortOrder));
-    });
   }
 
   async setDefault(id: string) {
@@ -229,7 +165,9 @@ export class QuotationTermsRepository {
       .update(quotationTermsTemplates)
       .set({
         status,
-        ...(status === "INACTIVE" && { isDefault: false }),
+        ...(status === "INACTIVE" && {
+          isDefault: false,
+        }),
         updatedAt: new Date(),
       })
       .where(eq(quotationTermsTemplates.id, id))

@@ -1,18 +1,13 @@
-import { Transform, Type } from "class-transformer";
+
+import { Transform } from "class-transformer";
 
 import {
-  ArrayMaxSize,
-  IsArray,
   IsBoolean,
   IsIn,
-  IsInt,
   IsNotEmpty,
   IsOptional,
   IsString,
-  Max,
   MaxLength,
-  Min,
-  ValidateNested,
 } from "class-validator";
 
 export const QUOTATION_TERMS_STATUSES = [
@@ -27,7 +22,9 @@ const trimString = ({ value }: { value: unknown }) =>
   typeof value === "string" ? value.trim() : value;
 
 const uppercase = ({ value }: { value: unknown }) =>
-  typeof value === "string" ? value.trim().toUpperCase() : value;
+  typeof value === "string"
+    ? value.trim().toUpperCase()
+    : value;
 
 export class CreateQuotationTermsTemplateDto {
   @Transform(trimString)
@@ -41,6 +38,10 @@ export class CreateQuotationTermsTemplateDto {
   @IsString()
   @MaxLength(2000)
   description?: string;
+
+  @IsString()
+  @IsNotEmpty()
+  content: string;
 }
 
 export class UpdateQuotationTermsTemplateDto {
@@ -56,38 +57,11 @@ export class UpdateQuotationTermsTemplateDto {
   @IsString()
   @MaxLength(2000)
   description?: string;
-}
 
-export class QuotationTermsSectionDto {
   @IsOptional()
-  @Transform(trimString)
-  @IsString()
-  @MaxLength(200)
-  title: string;
-
-  @Transform(trimString)
   @IsString()
   @IsNotEmpty()
-  content: string;
-
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  @Max(10000)
-  sortOrder?: number;
-
-  @IsOptional()
-  @IsBoolean()
-  isEnabled?: boolean;
-}
-
-export class ReplaceQuotationTermsSectionsDto {
-  @IsArray()
-  @ArrayMaxSize(100)
-  @ValidateNested({ each: true })
-  @Type(() => QuotationTermsSectionDto)
-  sections: QuotationTermsSectionDto[];
+  content?: string;
 }
 
 export class UpdateQuotationTermsStatusDto {
@@ -108,14 +82,8 @@ export class ListQuotationTermsDto {
   status?: QuotationTermsStatus;
 
   @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
   page = 1;
 
   @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
   limit = 10;
 }

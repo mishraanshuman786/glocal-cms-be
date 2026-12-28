@@ -1,3 +1,4 @@
+
 import {
   Body,
   Controller,
@@ -7,10 +8,10 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
-  Put,
   Query,
   UseGuards,
 } from "@nestjs/common";
+
 import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
 
 import { QuotationTermsService } from "./quotation-terms.service";
@@ -19,7 +20,6 @@ import {
   CreateQuotationTermsTemplateDto,
   ListQuotationTermsDto,
   UpdateQuotationTermsTemplateDto,
-  ReplaceQuotationTermsSectionsDto,
   UpdateQuotationTermsStatusDto,
 } from "../../common/dto/quotation-terms.dto";
 
@@ -74,21 +74,6 @@ export class QuotationTermsController {
       success: true,
       message: "Quotation terms template updated successfully.",
       data: template,
-    };
-  }
-
-  @Put(":id/sections")
-  async replaceSections(
-    @Param("id", ParseUUIDPipe) id: string,
-    @Body() dto: ReplaceQuotationTermsSectionsDto,
-  ) {
-    const sections =
-      await this.quotationTermsService.replaceSections(id, dto);
-
-    return {
-      success: true,
-      message: "Quotation terms sections saved successfully.",
-      data: sections,
     };
   }
 

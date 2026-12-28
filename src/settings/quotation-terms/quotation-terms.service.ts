@@ -1,3 +1,4 @@
+
 import {
   BadRequestException,
   ConflictException,
@@ -7,9 +8,12 @@ import {
 
 import { QuotationTermsRepository } from "../../common/repositories/quotation-terms.repository";
 
-import type { CreateQuotationTermsTemplateDto, ListQuotationTermsDto , UpdateQuotationTermsTemplateDto, ReplaceQuotationTermsSectionsDto, UpdateQuotationTermsStatusDto} from "../../common/dto/quotation-terms.dto";
-
-
+import type {
+  CreateQuotationTermsTemplateDto,
+  ListQuotationTermsDto,
+  UpdateQuotationTermsTemplateDto,
+  UpdateQuotationTermsStatusDto,
+} from "../../common/dto/quotation-terms.dto";
 
 @Injectable()
 export class QuotationTermsService {
@@ -73,11 +77,12 @@ export class QuotationTermsService {
     id: string,
     dto: UpdateQuotationTermsTemplateDto,
   ) {
-    const current = await this.findOne(id);
+    await this.findOne(id);
 
     if (
       dto.name === undefined &&
-      dto.description === undefined
+      dto.description === undefined &&
+      dto.content === undefined
     ) {
       throw new BadRequestException(
         "At least one field is required to update the template.",
@@ -105,29 +110,6 @@ export class QuotationTermsService {
 
       throw error;
     }
-  }
-
-  async replaceSections(
-    id: string,
-    dto: ReplaceQuotationTermsSectionsDto,
-  ) {
-    await this.findOne(id);
-
-    for (const section of dto.sections) {
-      if (!section.title?.trim()) {
-        throw new BadRequestException(
-          "Every section must have a title.",
-        );
-      }
-
-      if (!section.content?.trim()) {
-        throw new BadRequestException(
-          "Every section must have content.",
-        );
-      }
-    }
-
-    return this.repository.replaceSections(id, dto);
   }
 
   async setDefault(id: string) {
