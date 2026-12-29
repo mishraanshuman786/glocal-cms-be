@@ -1,4 +1,6 @@
+
 import { Injectable } from "@nestjs/common";
+
 import {
   and,
   count,
@@ -13,10 +15,6 @@ import { DatabaseService } from "../../database/database.service";
 import {
   enquiries,
   enquirySources,
-  enquiryTypes,
-  enquiryCategories,
-  states,
-  districts,
 } from "../../database/schema";
 
 @Injectable()
@@ -47,81 +45,54 @@ export class EnquiriesRepository {
     return result ?? null;
   }
 
+  async findById(id: string) {
+    const [result] = await this.database.db
+      .select({
+        id: enquiries.id,
+        enquiryNumber: enquiries.enquiryNumber,
+        clientName: enquiries.clientName,
+        companyName: enquiries.companyName,
+        mobile: enquiries.mobile,
+        alternateMobile: enquiries.alternateMobile,
+        email: enquiries.email,
 
-async findById(id: string) {
-  const [result] = await this.database.db
-    .select({
-      id: enquiries.id,
-      enquiryNumber: enquiries.enquiryNumber,
-      clientName: enquiries.clientName,
-      companyName: enquiries.companyName,
-      mobile: enquiries.mobile,
-      alternateMobile: enquiries.alternateMobile,
-      email: enquiries.email,
+        interestedCountry: enquiries.interestedCountry,
+        interestedPlace: enquiries.interestedPlace,
 
-      stateId: enquiries.stateId,
-      stateName: states.name,
+        city: enquiries.city,
+        pincode: enquiries.pincode,
+        address: enquiries.address,
 
-      districtId: enquiries.districtId,
-      districtName: districts.name,
+        enquirySourceId: enquiries.enquirySourceId,
+        enquirySourceName: enquirySources.name,
+        enquirySourceColor: enquirySources.color,
 
-      city: enquiries.city,
-      pincode: enquiries.pincode,
-      address: enquiries.address,
+        sourceProvider: enquiries.sourceProvider,
+        integrationId: enquiries.integrationId,
 
-      enquiryTypeId: enquiries.enquiryTypeId,
-      enquiryTypeName: enquiryTypes.name,
-      enquiryTypeColor: enquiryTypes.color,
+        externalLeadId: enquiries.externalLeadId,
+        externalFormId: enquiries.externalFormId,
+        externalCampaignId: enquiries.externalCampaignId,
+        externalAdId: enquiries.externalAdId,
 
-      enquiryCategoryId: enquiries.enquiryCategoryId,
-      enquiryCategoryName: enquiryCategories.name,
-      enquiryCategoryColor: enquiryCategories.color,
+        customFields: enquiries.customFields,
+        rawPayload: enquiries.rawPayload,
 
-      enquirySourceId: enquiries.enquirySourceId,
-      enquirySourceName: enquirySources.name,
-      enquirySourceColor: enquirySources.color,
+        status: enquiries.status,
+        capturedAt: enquiries.capturedAt,
+        createdAt: enquiries.createdAt,
+        updatedAt: enquiries.updatedAt,
+      })
+      .from(enquiries)
+      .leftJoin(
+        enquirySources,
+        eq(enquiries.enquirySourceId, enquirySources.id),
+      )
+      .where(eq(enquiries.id, id))
+      .limit(1);
 
-      sourceProvider: enquiries.sourceProvider,
-      integrationId: enquiries.integrationId,
-
-      externalLeadId: enquiries.externalLeadId,
-      externalFormId: enquiries.externalFormId,
-      externalCampaignId: enquiries.externalCampaignId,
-      externalAdId: enquiries.externalAdId,
-
-      customFields: enquiries.customFields,
-      status: enquiries.status,
-      capturedAt: enquiries.capturedAt,
-      createdAt: enquiries.createdAt,
-      updatedAt: enquiries.updatedAt,
-    })
-    .from(enquiries)
-    .leftJoin(
-      enquirySources,
-      eq(enquiries.enquirySourceId, enquirySources.id),
-    )
-    .leftJoin(
-      enquiryTypes,
-      eq(enquiries.enquiryTypeId, enquiryTypes.id),
-    )
-    .leftJoin(
-      enquiryCategories,
-      eq(enquiries.enquiryCategoryId, enquiryCategories.id),
-    )
-    .leftJoin(
-      states,
-      eq(enquiries.stateId, states.id),
-    )
-    .leftJoin(
-      districts,
-      eq(enquiries.districtId, districts.id),
-    )
-    .where(eq(enquiries.id, id))
-    .limit(1);
-
-  return result ?? null;
-}
-
+    return result ?? null;
+  }
 
   async findByExternalLeadId(
     integrationId: string,
@@ -183,10 +154,8 @@ async findById(id: string) {
     search?: string;
     status?: string;
     enquirySourceId?: string;
-    enquiryTypeId?: string;
-    enquiryCategoryId?: string;
-    stateId?: string;
-    districtId?: string;
+    interestedCountry?: string;
+    interestedPlace?: string;
     page: number;
     limit: number;
   }) {
@@ -194,7 +163,10 @@ async findById(id: string) {
 
     if (filters.status) {
       conditions.push(
-        eq(enquiries.status, filters.status as typeof enquiries.$inferSelect.status),
+        eq(
+          enquiries.status,
+          filters.status as typeof enquiries.$inferSelect.status,
+        ),
       );
     }
 
@@ -204,24 +176,22 @@ async findById(id: string) {
       );
     }
 
-    if (filters.enquiryTypeId) {
+    if (filters.interestedCountry?.trim()) {
       conditions.push(
-        eq(enquiries.enquiryTypeId, filters.enquiryTypeId),
+        ilike(
+          enquiries.interestedCountry,
+          `%${filters.interestedCountry.trim()}%`,
+        ),
       );
     }
 
-    if (filters.enquiryCategoryId) {
+    if (filters.interestedPlace?.trim()) {
       conditions.push(
-        eq(enquiries.enquiryCategoryId, filters.enquiryCategoryId),
+        ilike(
+          enquiries.interestedPlace,
+          `%${filters.interestedPlace.trim()}%`,
+        ),
       );
-    }
-
-    if (filters.stateId) {
-      conditions.push(eq(enquiries.stateId, filters.stateId));
-    }
-
-    if (filters.districtId) {
-      conditions.push(eq(enquiries.districtId, filters.districtId));
     }
 
     if (filters.search?.trim()) {
@@ -234,6 +204,8 @@ async findById(id: string) {
           ilike(enquiries.companyName, search),
           ilike(enquiries.mobile, search),
           ilike(enquiries.email, search),
+          ilike(enquiries.interestedCountry, search),
+          ilike(enquiries.interestedPlace, search),
         )!,
       );
     }
@@ -255,23 +227,12 @@ async findById(id: string) {
           alternateMobile: enquiries.alternateMobile,
           email: enquiries.email,
 
-          stateId: enquiries.stateId,
-          stateName: states.name,
-
-          districtId: enquiries.districtId,
-          districtName: districts.name,
+          interestedCountry: enquiries.interestedCountry,
+          interestedPlace: enquiries.interestedPlace,
 
           city: enquiries.city,
           pincode: enquiries.pincode,
           address: enquiries.address,
-
-          enquiryTypeId: enquiries.enquiryTypeId,
-          enquiryTypeName: enquiryTypes.name,
-          enquiryTypeColor: enquiryTypes.color,
-
-          enquiryCategoryId: enquiries.enquiryCategoryId,
-          enquiryCategoryName: enquiryCategories.name,
-          enquiryCategoryColor: enquiryCategories.color,
 
           enquirySourceId: enquiries.enquirySourceId,
           enquirySourceName: enquirySources.name,
@@ -290,31 +251,13 @@ async findById(id: string) {
           enquirySources,
           eq(enquiries.enquirySourceId, enquirySources.id),
         )
-        .leftJoin(
-          enquiryTypes,
-          eq(enquiries.enquiryTypeId, enquiryTypes.id),
-        )
-        .leftJoin(
-          enquiryCategories,
-          eq(enquiries.enquiryCategoryId, enquiryCategories.id),
-        )
-        .leftJoin(
-          states,
-          eq(enquiries.stateId, states.id),
-        )
-        .leftJoin(
-          districts,
-          eq(enquiries.districtId, districts.id),
-        )
         .where(whereCondition)
         .orderBy(desc(enquiries.createdAt))
         .limit(filters.limit)
         .offset(offset),
 
       this.database.db
-        .select({
-          total: count(),
-        })
+        .select({ total: count() })
         .from(enquiries)
         .where(whereCondition),
     ]);

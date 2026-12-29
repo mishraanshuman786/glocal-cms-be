@@ -11,15 +11,16 @@ import {
   Max,
   MaxLength,
   Min,
-} from 'class-validator';
-import { Type } from 'class-transformer';
+} from "class-validator";
+
+import { Type } from "class-transformer";
 
 export enum EnquiryStatus {
-  PENDING = 'PENDING',
-  QUALIFIED = 'QUALIFIED',
-  DISQUALIFIED = 'DISQUALIFIED',
-  WIN = 'WIN',
-  LOST = 'LOST',
+  PENDING = "PENDING",
+  QUALIFIED = "QUALIFIED",
+  DISQUALIFIED = "DISQUALIFIED",
+  WIN = "WIN",
+  LOST = "LOST",
 }
 
 export class CreateEnquiryDto {
@@ -49,12 +50,14 @@ export class CreateEnquiryDto {
   email?: string | null;
 
   @IsOptional()
-  @IsUUID()
-  stateId?: string | null;
+  @IsString()
+  @MaxLength(255)
+  interestedCountry?: string | null;
 
   @IsOptional()
-  @IsUUID()
-  districtId?: string | null;
+  @IsString()
+  @MaxLength(255)
+  interestedPlace?: string | null;
 
   @IsOptional()
   @IsString()
@@ -71,14 +74,7 @@ export class CreateEnquiryDto {
   @MaxLength(1000)
   address?: string | null;
 
-  @IsOptional()
-  @IsUUID()
-  enquiryTypeId?: string | null;
-
-  @IsOptional()
-  @IsUUID()
-  enquiryCategoryId?: string | null;
-
+  // Required for manually created enquiries.
   @IsUUID()
   enquirySourceId: string;
 
@@ -115,12 +111,14 @@ export class UpdateEnquiryDto {
   email?: string | null;
 
   @IsOptional()
-  @IsUUID()
-  stateId?: string | null;
+  @IsString()
+  @MaxLength(255)
+  interestedCountry?: string | null;
 
   @IsOptional()
-  @IsUUID()
-  districtId?: string | null;
+  @IsString()
+  @MaxLength(255)
+  interestedPlace?: string | null;
 
   @IsOptional()
   @IsString()
@@ -136,14 +134,6 @@ export class UpdateEnquiryDto {
   @IsString()
   @MaxLength(1000)
   address?: string | null;
-
-  @IsOptional()
-  @IsUUID()
-  enquiryTypeId?: string | null;
-
-  @IsOptional()
-  @IsUUID()
-  enquiryCategoryId?: string | null;
 
   @IsOptional()
   @IsUUID()
@@ -174,20 +164,14 @@ export class EnquiryQueryDto {
   enquirySourceId?: string;
 
   @IsOptional()
-  @IsUUID()
-  enquiryTypeId?: string;
+  @IsString()
+  @MaxLength(255)
+  interestedCountry?: string;
 
   @IsOptional()
-  @IsUUID()
-  enquiryCategoryId?: string;
-
-  @IsOptional()
-  @IsUUID()
-  stateId?: string;
-
-  @IsOptional()
-  @IsUUID()
-  districtId?: string;
+  @IsString()
+  @MaxLength(255)
+  interestedPlace?: string;
 
   @IsOptional()
   @Type(() => Number)

@@ -312,6 +312,8 @@ export class FacebookWebhookService {
       mobile: mapped.mobile,
       alternateMobile: mapped.alternateMobile,
       email: mapped.email,
+      interestedCountry: mapped.interestedCountry,
+      interestedPlace: mapped.interestedPlace, 
       city: mapped.city,
       pincode: mapped.pincode,
       address: mapped.address,
@@ -360,83 +362,138 @@ export class FacebookWebhookService {
     );
   }
 
-  private mapFacebookLead(fields: Record<string, string[]>) {
-    const get = (...keys: string[]): string | undefined => {
-      for (const key of keys) {
-        const value = fields[key]?.[0]?.trim();
 
-        if (value) {
-          return value;
-        }
-      }
+private mapFacebookLead(fields: Record<string, string[]>) {
+  // Normalize Facebook question names so punctuation and casing
+  // differences do not affect field matching.
+  const normalizeKey = (key: string) =>
+    key.toLowerCase().trim().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
 
-      return undefined;
-    };
+  const normalizedFields = new Map(
+    Object.entries(fields).map(([key, values]) => [
+      normalizeKey(key),
+      values,
+    ]),
+  );
 
-    const mappedKeys = new Set([
-  'full_name',
-  'first_name',
-  'last_name',
-  'email',
-  'phone_number',
-  'phone',
-  'mobile',
-  'alternate_phone',
-  'alternate_mobile_number',
-  'company_name',
-  'company',
-  'city',
-  'zip_code',
-  'postal_code',
-  'street_address',
-  'address',
-]);
+  const get = (...keys: string[]): string | undefined => {
+    for (const key of keys) {
+      const values = normalizedFields.get(normalizeKey(key));
+      const value = this.getValidFacebookField(values?.[0]);
 
-    const customFields: Record<string, unknown> = {};
-
-    for (const [key, values] of Object.entries(fields)) {
-      if (!mappedKeys.has(key)) {
-        customFields[key] = values;
+      if (value) {
+        return value;
       }
     }
 
-    const fullName = this.getValidFacebookField(get('full_name'));
-const firstName = this.getValidFacebookField(get('first_name'));
-const lastName = this.getValidFacebookField(get('last_name'));
+    return undefined;
+  };
 
-const clientName =
-  fullName ??
-  ([firstName, lastName].filter(Boolean).join(' ') || 'Facebook Lead');
+  // Standard contact and location fields.
+  const mappedKeys = new Set([
+    'full_name',
+    'first_name',
+    'last_name',
+    'email',
+    'phone_number',
+    'phone',
+    'mobile',
+    'alternate_phone',
+    'alternate_mobile_number',
+    'company_name',
+    'company',
+    'city',
+    'zip_code',
+    'postal_code',
+    'street_address',
+    'address',
 
-  
-    return {
-      clientName,
-      companyName: get('company_name', 'company'),
-      mobile: this.getValidPhone(get('phone_number', 'phone', 'mobile')),
-     alternateMobile: this.getValidPhone(
-  get('alternate_mobile_number', 'alternate_phone'),
-),
-      email: get('email'),
-      city: get('city'),
-      pincode: get('zip_code', 'postal_code'),
-      address: get('street_address', 'address'),
-      customFields,
-    };
-  }
+    // Country question aliases.
+    'country',
+    'interested_country',
+    'which_country_would_you_like_to_visit',
 
-  private getValidFacebookField(value: unknown): string | null {
-    if (typeof value !== 'string') {
-      return null;
+    // Place question aliases.
+    'place',
+    'interested_place',
+    'preferred_place',
+    'which_city_or_place_are_you_interested_in',
+  ]);
+
+  // Keep all other Facebook answers as additional fields.
+  const customFields: Record<string, unknown> = {};
+
+  for (const [key, values] of Object.entries(fields)) {
+    if (mappedKeys.has(normalizeKey(key))) {
+      continue;
     }
 
-    const normalized = value.trim();
+    const validValues = values
+      .map((value) => this.getValidFacebookField(value))
+      .filter((value): value is string => value !== null);
 
-    if (!normalized || /^<test lead:.*>$/i.test(normalized)) {
-      return null;
+    if (validValues.length > 0) {
+      customFields[key] =
+        validValues.length === 1 ? validValues[0] : validValues;
     }
-
-    return normalized;
   }
+
+  const fullName = get('full_name');
+  const firstName = get('first_name');
+  const lastName = get('last_name');
+
+  const clientName =
+    fullName ??
+    ([firstName, lastName].filter(Boolean).join(' ') || 'Facebook Lead');
+
+  return {
+    clientName,
+    companyName: get('company_name', 'company'),
+    mobile: this.getValidPhone(get('phone_number', 'phone', 'mobile')),
+    alternateMobile: this.getValidPhone(
+      get('alternate_mobile_number', 'alternate_phone'),
+    ),
+    email: get('email'),
+
+    // Dedicated enquiry destination fields.
+    interestedCountry: get(
+      'which_country_would_you_like_to_visit',
+      'interested_country',
+      'country',
+    ),
+
+    interestedPlace: get(
+      'which_city_or_place_are_you_interested_in',
+      'interested_place',
+      'preferred_place',
+      'place',
+    ),
+
+    city: get('city'),
+    pincode: get('zip_code', 'postal_code'),
+    address: get('street_address', 'address'),
+
+    customFields,
+  };
+}
+
+
+ private getValidFacebookField(value: unknown): string | null {
+  if (typeof value !== 'string') {
+    return null;
+  }
+
+  const normalized = value.trim();
+
+  if (
+    !normalized ||
+    /^<test lead:.*>$/i.test(normalized)
+  ) {
+    return null;
+  }
+
+  return normalized;
+}
 
   private getValidPhone(value: unknown): string | null {
     const normalized = this.getValidFacebookField(value);
